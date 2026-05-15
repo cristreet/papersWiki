@@ -1,0 +1,222 @@
+{
+  "main": {
+    "id": "119a0c7974496969",
+    "type": "split",
+    "children": [
+      {
+        "id": "d59393160dacf3d1",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "f0ddffe7dd005a01",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "wiki/maps/Smart Contract Security Papers.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "Smart Contract Security Papers"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "d0751c6082652455",
+    "type": "split",
+    "children": [
+      {
+        "id": "e844de304375f670",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "b8699bd5881ddc05",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Esplora risorse"
+            }
+          },
+          {
+            "id": "528ae300c3cb3a52",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Ricerca"
+            }
+          },
+          {
+            "id": "bee10fca3fd0d52f",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Segnalibri"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "144c3583a042ab0d",
+    "type": "split",
+    "children": [
+      {
+        "id": "d74ff5d316f1c45b",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "84dcb305ddb7128e",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "wiki/maps/Smart Contract Security Papers.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Riferimenti a Smart Contract Security Papers"
+            }
+          },
+          {
+            "id": "df6c3969d83fb26f",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "wiki/maps/Smart Contract Security Papers.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Collegamenti in uscita da Smart Contract Security Papers"
+            }
+          },
+          {
+            "id": "ea19bd9b74133c72",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Etichette"
+            }
+          },
+          {
+            "id": "1fa778aa9698f3ee",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "Tutte le proprietà"
+            }
+          },
+          {
+            "id": "199ba2e73d8beb0d",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "wiki/maps/Smart Contract Security Papers.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Struttura di Smart Contract Security Papers"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Apri selezione rapida": false,
+      "graph:Apri vista grafo": false,
+      "canvas:Crea nuova lavagna": false,
+      "daily-notes:Apri nota del giorno": false,
+      "templates:Inserisci modello": false,
+      "command-palette:Apri riquadro comandi": false,
+      "bases:Crea nuova Base": false
+    }
+  },
+  "active": "f0ddffe7dd005a01",
+  "lastOpenFiles": [
+    "wiki/maps/Smart Contract Security Papers.md",
+    "wiki/sources/Empirical Evaluation of Smart Contract Verification Tools.md",
+    "wiki/sources/Fusing Opcode and Source Code Features for Smart Contract Anomaly Detection.md",
+    "wiki/sources/Scarcity Defect Detection for Blockchain Digital Assets via Invariant Analysis.md",
+    "wiki/sources/SLR - Undiscovered Vulnerabilities and Tools in Smart Contract Technology.md",
+    "wiki/sources/Survey - Smart Contract Vulnerabilities, Data Sources, Detection and Repair.md",
+    "wiki/sources/Solicitous - Direct Modeling for Smart Contract Verification.md",
+    "wiki/sources/SCVDIE-ENSEMBLE - Information Graph and Ensemble Learning for Vulnerability Detection.md",
+    "wiki/concepts/Wiki persistente.md",
+    "raw/papers/Security and Communication Networks - 2021 - Xu - A Novel Machine LearningÔÇÉBased Analysis Model for Smart Contract.pdf",
+    "raw/papers/Enhancing Smart-Contract Security through Machine Learning A Survey of Approaches and Techniques.pdf",
+    "raw/papers/Data_Flow-driven_and_Attention_Mechanism-enabled_Smart_Contract_Vulnerability_Detection_for_Secure_and_Green_Blockchain-based_Service_Networks.pdf",
+    "raw/papers/ConFuzzius_A_Data_Dependency-Aware_Hybrid_Fuzzer_for_Smart_Contracts.pdf",
+    "raw/papers/Combining_Graph_Neural_Networks_With_Expert_Knowledge_for_Smart_Contract_Vulnerability_Detection.pdf",
+    "raw/papers/CodeNet_Code-Targeted_Convolutional_Neural_Network_Architecture_for_Smart_Contract_Vulnerability_Detection.pdf",
+    "raw/papers/CBGRU A Detection Method of Smart Contract Vulnerability Based on a Hybrid Model.pdf",
+    "raw/papers/AutoMESC_Automatic_Framework_for_Mining_and_Classifying_Ethereum_Smart_Contract_Vulnerabilities_and_Their_Fixes.pdf",
+    "raw/papers/Automation and smart materials in detecting smart contracts vulnerabilities in Blockchain using deep learning.pdf",
+    "raw/papers/AUTOMATED MUTATION ANALYSIS FOR SMARTCONTRACT USING AMA TOOL WITH ENHANCED GA ANDMACHINE LEARNING APPROACH.pdf",
+    "wiki/concepts/LLM Wiki.md",
+    "raw/sources/2026-05-15 - LLM Wiki - File di idee.md",
+    "wiki/templates/Question template.md",
+    "wiki/templates/Concept template.md",
+    "wiki/templates/Source summary template.md",
+    "wiki/workflows/Lint.md",
+    "wiki/workflows/Query.md",
+    "wiki/workflows/Ingest.md",
+    "wiki/sources/LLM Wiki - File di idee.md",
+    "log.md",
+    "index.md",
+    "Home.md",
+    "Agent.md",
+    "Benvenuto.md"
+  ]
+}
