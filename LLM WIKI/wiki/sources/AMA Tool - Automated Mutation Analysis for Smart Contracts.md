@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -57,3 +57,21 @@ Approccio di mutation analysis per valutare la qualita delle test suite di smart
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | mutation analysis |
+| Dataset / corpus | Smart contract test suites e mutanti generati; dettagli dataset da approfondire ulteriormente. |
+| Metriche | Recall, tempo, confronto tra tool/metodi di generazione. |
+| Baseline / confronti | Approcci/tool di mutation testing esistenti e configurazioni GA/ML. |
+| Vulnerabilita coperte | Non centrato su una singola vulnerabilita; valuta la forza dei test rispetto a mutanti. |
+| Limiti / minacce alla validita | Estrazione PDF rumorosa; seconda passata segnala bisogno di lettura manuale di tabelle e operatori di mutazione. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

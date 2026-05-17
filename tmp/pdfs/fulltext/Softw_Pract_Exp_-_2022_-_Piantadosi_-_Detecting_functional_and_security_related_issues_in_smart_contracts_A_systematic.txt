@@ -1,0 +1,2035 @@
+
+
+--- PAGE 1 ---
+
+Received: 3 August 2021 Revised: 19 September 2022 Accepted: 20 September 2022
+DOI:10.1002/spe.3156
+SURVEY ARTICLE
+Detectingfunctionalandsecurity-relatedissuesinsmart
+contracts:Asystematicliteraturereview
+ValentinaPiantadosi GiovanniRosa DavidePlacella SimoneScalabrino
+RoccoOliveto
+DepartmentofBiosciencesandTerritory,
+UniversityofMolise,Molise,Italy
+Correspondence
+ValentinaPiantadosi,Departmentof
+BiosciencesandTerritory,Universityof
+Molise,Molise,Italy.
+Email:valentina.piantadosi@unimol.it
+Abstract
+Blockchainisaplatformofdistributedelaboration,whichallowsuserstopro-
+vide software for a huge range of next-generation decentralized applications
+without involving reliable third parties. Smart contracts (SCs) are an impor-
+tantcomponentinblockchainapplications:theyareprogrammaticagreements
+among two or more parties that cannot be rescinded. Furthermore, SCs have
+an important characteristic: they allow users to implement reliable transac-
+tions without involving third parties. However, the advantages of SCs have a
+price.Likeanyprogram,SCscancontainbugs,someofwhichmayalsoconsti-
+tutesecuritythreats.WritingcorrectandsecureSCscanbeextremelydifficult
+because, once deployed, they cannot be modified. Although SCs have been
+recentlyintroduced,alargenumberofapproacheshavebeenproposedtofind
+bugsandvulnerabilitiesinSCs.Inthisarticle,wepresentasystematicliterature
+review on the approaches for the automated detection of bugs and vulnerabil-
+ities in SCs. We survey 68 papers published between 2015 and 2020, and we
+annotateeachpaperaccordingtoourclassificationframeworktoprovidequan-
+titativeresultsandfindpossibleareasnotexploredyet.Finally,weidentifythe
+open problems in this research field to provide possible directions to future
+researchers.
+KEYWORDS
+blockchain,smartcontracts
+1 INTRODUCTION
+In2008,SatoshiNakamoto 1 introducedtheformalideaofblockchainasaninfrastructuraltechnology.After,blockchain
+marked a wide range of industrial sectors, that is, security, privacy, finance, cloud computing, and the Internet of
+Things (IoT). Recently, smart contracts (SCs) emerged as a new kind of software program enabled by the blockchain.
+SCs are self-executed contracts in which users can define their agreements and trust relationships, that are archived
+in a blockchain. Smart contracts can guarantee integrity of transactions supplying automatized transactions without
+the supervision of an external financial system (e.g., banks, tribunals, or notaries). These transactions are traceable,
+transparent,andirreversible.
+Softw:PractExper .2023;53:465–495. wileyonlinelibrary.com/journal/spe ©2022JohnWiley&Sons,Ltd. 465
+
+
+
+--- PAGE 2 ---
+
+466 PIANTADOSIetal.
+SCs are software: like normal software, they may contain functional problems (bugs), that may also have security
+implications(vulnerabilities).SCsaregenerallymuchsmallerthantypicalsoftwaresystem.Differentlyfromothersoft-
+wareproducts,however,SCsareimmutable,thatis,oncetheyaredeployedtheycanneverbemodified.Thismakesthe
+earlydetectionofbugsandvulnerabilitiesnotonlydesirable,likeinothersoftwareproducts,butanecessity.Abugora
+vulnerabilityinanSCcanhaveahugeimpact.
+Themostnotoriousexampleistheonethatoccurredin2016intheEthereumblockchain,thatis,theDAOattack.A
+vulnerability inDAO,a popular SC, was exploitedto steal 3.6M ETHs (the equivalent of $70million).2 Thanks to both
+industrialandacademicresearch,sometechniquesandtoolsarenowavailableforverifyingandtestingsmartcontracts,
+toreducethelikelihoodthattheycontainbugsorvulnerabilities.ArecentsystematicliteraturereviewbyVaccaetal. 3
+surveyed96articlestoprovideanoverviewofthesoftwareengineeringchallengesinthedevelopmentofSCs.However,
+suchareviewprovidesabroadoverviewoftheproblems,withoutfocusingonspecificaspects.Liuetal., 4instead,providea
+surveyfocusedonafacetofSCverification,thatis,thedetectionofsecurityproblemsinSCs.Tothebestofourknowledge,
+nopreviousworkgenericallysurveystheverificationtechniquesavailableforSCs.
+Inthisarticle,wefillthisgapbyconductingasystematicliteraturereviewfocusedontheapproachesforautomati-
+callyanalyzingSCstodetectbothbugsandsecurityvulnerabilities.Ourreviewissteeredbythefollowingcoreresearch
+questions:
+•R Q1:Whatmethodologiesareusedtoverifysmartcontracts?
+•R Q2:Whichtechnologiesaremostlytargetedbytheavailableapproaches?
+•R Q3:Howreplicablearetheapproachesandstudiesconducted?
+To answer our research questions, we first define a classification framework to guide our review. We identified
+fourmain dimensionstotakeintoaccount,thatis,scope,approach,targetedtechnologies,andreproducibility,andthe
+attributes,thatis,theaspectstoanalyzeandtheirpossiblevalues.
+Wechosefourdigitallibraries(IEEE,ACM,ScienceDirect,andSpringerLink)toextracttherelevantprimarystudies.
+Wecollectedaninitialsetof1800articles,fromwhichweselectedonly68finalprimarystudiesthatwererelevant for
+ourliteraturereview,afterhavingappliedinclusionandexclusioncriteria.Wefoundthatthestate-of-the-artapproaches
+aremostlybasedonstaticanalysis,theymostlytargetsecurityissues,evenifsomeweaknessarestillignored.Thelarge
+majorityoftheapproachesweanalyzedtargetsEthereum-basedSCs.Besides,wefoundthatthereplicabilityofthestudies
+isstillrelativelylowbothintermsoftheprogramsimplementingtheapproaches(notsharedinabouttwo-thirdsofthe
+articles)andintermsofdatausedforthevalidation(notpublicinaboutahalfofthearticles).
+Theremainderofthisarticleisstructuredasfollows.Section 3providesthenecessarybackgroundontheblockchain
+technology and on SCs. Section explains the adopted methodology, while Section5 presents the article selection
+process. Section 7 reports the results achieved according to the classification framework presented in Section6.
+The threats that could affect the validity of our study are discussed in Section8. Finally, Section9 summarizes
+ourstudy.
+2 BACKGROUND
+Inthissectionwereporttheprecisedefinitionof blockchainandsmartcontracts.Furthermore,sincewedonotonlyfocus
+onfunctionalproblemsbutalsoonsecurityvulnerabilities,wealsodiscussknownweaknessesrelatedtosmartcontracts.
+2.1 Blockchaintechnology
+Ablockchainisbuilt ontop ofadistributedledgerthatusesthemechanismoftheconsensusandchainsofblocksfor
+assuring the immutability of transactions. The blocks typically containtransactions between pairs of users. To avoid
+consistencyproblemssincemanyuserscanwriteatthesametimenewblocksonthechain,consensusprotocolswere
+introducedtoregulatesuchanoperation.Forexample,proofofworkisacommonlyusedconsensusprotocolthatreduces
+theriskofinconsistenciesbyforcingthenodestosolveacryptographicchallenge(invertingaone-wayhash). 1
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 3 ---
+
+PIANTADOSIetal. 467
+Ablockchaincanbe permissioned(private)or permissionless(public).Ina permissionedblockchain onlyauthorized
+usercanenterthenetworktoread/writetheblockchain.Theseauthorizationscanbeprovidedbyacompanyoragroup
+of companies. Examples of permissioned blockchains are Everledger,5 Ripple,6 and Eris. Inpermissionless blockchain,
+instead,anyanonymoususercanjointhenetworkasanode.Amongtheexamplesof permissionlessblockchains,there
+areBitcoinandEthereum. 7,8
+With the first generation of blockchain, it was not possible to create complex distributed applications. Ethereum
+introducedthesecondgenerationofblockchains,whichallowforthedeploymentofcustomizedsmartcontracts.
+2.2 Smartcontracts
+Szaboetal. 9 definedtheideaof smartcontract (SC)asarunnablepartofblockchainstoexecutethetermsofanagree-
+mentwitheaseandsecuritybetweentwoormorepartieswithouttheguaranteeofathirdparty.Thenecessarycondition
+is the satisfaction of pre-defined rules. The popularity of smart contract begins only with the birth of blockchains. For
+example,onepersoncansendcurrencyunitstoanotherperson,ifthefirstreceivedcurrencyunitsfromathirdparty.In
+thiscase,thetransitivepropertyissatisfied. 8
+Mainly,smartcontractscanbedividedintwocategories:
+• smartcontractcode:thecodeiscreatedtobeexecutedfromtheblockchain.Itrespectstwoconstraints:theprogramming
+languageandthefeaturesoftheblockchain;
+• smartlegalcontract :thesetypeofcontractsarerelatedtolegal,politicalandbusinessinstitutions.theycanbeseenas
+aparticularapplicationof smartcontractcode withacombinationoftraditionallegallanguage.
+AnSCiscomposedofanaccountbalance,aprivatedatabase,andsomeexecutablecode.Therefore,SCshaveaglobal
+stateontheblockchain.AnSCcan(i)readandwriteonitsprivatedatabase,(ii)storemoneyonitsaccountbalance,(iii)
+sendandreceivemessagesormoneyfromusers/othercontracts,or(iv)createnewcontracts.
+DifferentblockchainplatformsallowtodeployanduseSCs.Eachplatformprovidesdifferentfeaturesandhigh-level
+programminglanguagesforimplementingSCs.Exampleofsuchblockchainplatformsare:
+• Bitcoin.1 Bitcoinhasalimitedcomputationalcapability.Itisbasedonascriptinglanguage:thatis,stack-basedbyte-
+codescriptinglanguage.Thewritingofcontractsisorientedtoasimplelogicwithmultiplesignaturestoconfirmthe
+payment.Unfortunately,SCscannothaveacomplexlogicbecauseofthelimitationsrelatedtothescriptinglanguage. 10
+Forexample,thescriptinglanguagedoesnotallowloops. 11
+• Ethereum.11,12 Ethereum is a very popular common platform for developing smart contracts. This public platform
+allowsdeveloperstodefineadvancedandfullycustomizedSCsthankstoitsturing-completeprogramminglanguage
+Solidity. As in Bitcoin scripting language, the platform supports loops. Also, in Solidity, the code is written in a
+stack-basedbytecodelanguageandexecutedintheEthereumvirtualmachine(EVM).
+•N X T.
+13 NXTusestemplatestodevelopbuilt-insmartcontracts. 10 Itsprogramminglanguagesharesthesameissues
+liketheoneusedinBitcoin(non-Turing-completeprogramminglanguage).
+2.3 Knownvulnerabilitiesinsmartcontracts
+Softwaresystemsareoftenaffectedbysecurityvulnerabilities.Thevulnerabilitiesfoundinanysoftwaresystemarecol-
+lectedintheCVE( CommonVulnerabilitiesandExposures )list.TheNIST( NationalInstituteforStandardsandTechnology )
+andMITREareresponsibleformaintainingandupdatingsuchalistofknownvulnerabilities.MITREalsocuratesthe
+CWEregistry
+14 (CommonWeaknessEnumeration ),whichreportstheknownpossiblesecurityproblemsthatmayaffect
+asoftwaresystem.
+Like any other software product, SCs can be affected by vulnerabilities as well. Thesmartcontractweaknessclassi-
+ficationregistry (SWC registry)15 is an implementation of the weakness classification scheme proposed in EIP-1470 for
+Ethereumsmartcontracts.TheSWCregistrymatcheswiththeCommonWeaknessEnumeration(CWE)forterminolo-
+giesandstructure.SucharegistryassignstoeachweaknessauniqueSWCIDintheformat SWC-XXX.EachSWCentry
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 4 ---
+
+468 PIANTADOSIetal.
+has the following attributes: (i)title, (ii)relationships between the CWE base or class type and the CWE variant, (iii)
+descriptionoftheimpact,(iv) remediation,and(v) referencestoadditionalinformationontheweakness.
+Thisregistrycontains36weaknessesrelatedtosmartcontractsystems.WeprovideinAppendix Basummaryforall
+theSWCentriesavailableasofFebruary2021.
+3 PLANNINGOFTHESYSTEMATICLITERATUREREVIEW
+Thegoalofthissystematicliteraturereview(SLR)istounderstandtheverificationactivityperformedonsmartcontracts.
+WefollowedtheprocessguidelinesproposedbyKeeleetal. 16 toconductourliteraturereview.Asafirststep,we planned
+our literature review. Specifically, we assessed the necessity of a literature review in this field by searching for other
+systematicreviewsaboutthesametopic.Then,wedefinedtheresearchquestionsandwepreciselydefinedthereview
+procedure.
+3.1 Relatedwork
+Initially,weperformedapreliminarysearchtofindotherrelevantliteraturereviewsinthisfield.Wefoundalargenum-
+berofsurveysandliteraturereviewsonblockchainandsmartcontracts. 17–19 Moreover,severalsurveysrelatedtosmart
+contractsecurityandverificationcanbefoundinliterature.
+Chenetal. 20 performedaliteraturesurveyfocusedonsecurity-relatedaspectsofEthereumblockchain.Indetail,their
+work deals with vulnerabilities, attacks, and defenses, giving insights and future research directions. Differently from
+suchastudy,wespecificallyfocusontheverificationaspect,andwedonotconsideronlysecurity-relatedproblems,but
+alsofunctionalones.
+DiAngeloetal. 21 performedasurveyof27toolsforanalyzingEthereumSCs,focusingontheiravailability,maturity
+level,methodsemployed,anddetectionofsecurityissues.Asaresult,theygiverecommendationsforthedevelopment
+ofnewtoolsandalsohighlightthetoolsthattheyfoundparticularlyinspiring.Similarly,Fengetal. 22 performedasurvey
+ontheSCvulnerabilitiesdetectiontools,andtheygiveinsightsonthelimitationsanddevelopmentchallengesforvulner-
+abilitydetectiontoolsontheEthereumblockchain.Ourstudyiscomplementarytotheseonesbecauseweconsideralso
+approachesnotimplementedaspubliclyavailabletools.However,wedefineadimensionofourclassificationframework
+dedicatedtotheavailabilityoftheproposedapproachesastools.
+Murrayetal. 23 performedasurveyofformalverificationmethodsforSCs.Theyfoundthattheoremprovingmethod-
+ologyseemstobethemostsuccessful,butmoreworkonformalverificationforSCsisneeded.Differentlyfromsucha
+survey, we do not focus on a single technique (i.e., formal verification), but we try to cover all the available ones. Also
+in this case, we define a dimension of our classification framework for annotating the type of technique used by each
+approach.
+Xuetal. 24 proposedasurveyonvulnerabilitydetectiontoolsforEthereumandEOSIOsmartcontractbytecode.They
+conclude that tools focused on bytecode are more versatile than those for high-level languages. Also, they report that
+thereisstillworktodotodetectalltheknowntypesofvulnerabilities,andthereisalackofautomatedtoolsforresults
+validation.Differentlyfromsuchastudy,ourreviewdoesnotspecificallyfocusonasingletechnology(e.g.,Ethereum).
+Instead,weusethetargettechnologyasadimensionofourclassificationframework.
+Vaccaetal. 3 reportedaSLRaboutthedevelopmentissuesthatcanbefoundwhilewritingSCs.Suchareviewhasa
+largerscopecomparedtoours:whilethereispartialoverlap,wetrytofocusonspecificaspectsrelatedtotheautomated
+approachesfortheverification(e.g.,thetypeoftechniquesused)toprovideamorein-depthoverviewofthetopic.
+Alharby et al.
+25 provide a systematic mapping of the articles in the literature that target SCs. Also in this case, the
+authorsdidnotspecificallyfocusonverificationapproachesforSCs,butonSCsingeneral.Oneofthemainfindingsof
+suchastudyisthatthemajorityofscientificpapersintheliteratureaboutSCsaimatdefiningmethodologiesforfinding
+issuesinthem.Thisfurtherjustifiestheneedforamorein-depthanalysisofsuchpapers,tobetterunderstandthespecific
+characteristicsofthestate-of-the-artapproaches.
+ThesurveymostsimilartooursistheonebyLiuetal. 4 TheauthorssurveyedarticlesonsecurityverificationofSCs,
+andtheyanalyzeatotalof53researchpapers.ThemaindifferenceisthattheyspecificallyfocusonSCsecurityandthey
+alsoincludegenericcorrectnessverificationtechniques.Also,forthesecurity-relatedapproaches,wedefineamapping
+withareferenceweaknessenumeration(SWC).
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 5 ---
+
+PIANTADOSIetal. 469
+3.2 Researchquestions
+Theresearchquestions(RQs)thatguidedourSLRarethefollowing:
+•R Q1:Whatmethodologiesareusedtoverifysmartcontracts? Withthisresearchquestionweaimtounderstandifthere
+areunexploredmethodologiesandissuestoverifysmartcontracts.Inthisway,researcherscandecidetoexperiment
+withthem.
+•R Q2: Which technologies are targeted by the available approaches?With this research question, we want to classify
+approaches based on the programming language and on the type of blockchain to find areas not sufficiently treated
+yet.Thiswillallowresearcherstodecidewhatprogramminglanguagesandblockchainstheyshouldtarget.
+•R Q3: How reproducible are the approaches and studies conducted?With this final research question, we aim to find
+out to what extent the approaches and the results obtained in the studies conducted can be reproduced both in
+termsofdata(i.e.,arethedatasetsusedinthestudiesavailable?)andsourcecode(i.e.,aretheprototypetoolsimple-
+menting the approaches available?). The results will guide researchers to perform new studies using existing data
+andtools.
+3.3 Reviewprocedure
+Toconductourliteraturereview,wedefinedaformal reviewprocess (Figure1).Asafirststep,weselectedtherelevant
+primarystudies.Todothis,wefirstperformeda pilotstudy:thisallowedustoboth(i)determineanappropriatesearch
+query,and(ii)definetheinclusionandexclusioncriteriaforthearticles.Then,afterselectingfourdigitallibraries,weused
+thedefinedquerytoextractthefirstsetofprimarystudies.Then,weusedatwo-stagefilteringprocedure:wefirstonly
+focusedontitleandabstract,andlaterwecarefullyreadthewholepaperstocheckiftheymetourinclusion/exclusion
+criteria.WereporttheresultsofsuchastepinSection 4.
+Then, we defined aclassification framework: we based on the four research question to determine thedimensions
+of the framework (i.e., which macro-aspects we wanted to take into account), and, for each of them, we defined spe-
+cific attributes to determine for each paper. We explain such a procedure in Section5. We used the classification
+framework to characterize each paper and to extract relevant information that allowed us to answer our research
+questions.
+Google Scholar
+Execute
+Preliminary Study
+Define
+Search String
+Select
+Digital Libraries
+Collect
+Initial Primary Studies
+(1800)
+ACM IEEESpringer ScienceDirect
+Select 
+Intermediate Primary Studies
+About Title and Abstract 
+(125)
+Select 
+Final Primary Studies
+About All Text
+(68)
+ARTICLE
+SELECTION
+ARTICLE
+SELECTION
+CLASSIFICATION
+FRAMEWORK
+Identify
+Attributes of the
+Classification Framework
+Complete
+Classification Framework
+Assign attributes to
+articles
+INTERPRETATION
+Interpret 
+results
+PILOT SEARCH
+FIGURE 1 Systematicsurveyprocess
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 6 ---
+
+470 PIANTADOSIetal.
+4 ARTICLESELECTION
+AsthefirststepinourSLR,weselectedtheprimarystudiestoconsiderinit.Todothis,wefirstdeterminedthequerythat
+wecouldusetogathersuchafirstsetofpossiblyrelevantstudies.Wetriedtominimizetheriskof(i)excludingrelevant
+studies,and(ii)includingirrelevantstudies.Then,weusedthatqueryonseveraldigitallibrariestocollectthefirstsetof
+primarystudies.Welaterrefinedthelistofretrievedarticlesbyusinginclusionandexclusioncriteriatoselectthefinal
+setofarticles.
+4.1 Step0:Querydefinition
+We first considered a single digital library, that is, Google Scholar, and we used a preliminary query, that is, “testing
+of smart contract”. We chose Google Scholar at this phase since it indexes papers from specific digital libraries. As a
+result,weobtainednumerousstudiesirrelevantforourSLR,includingmanystudiesregardingcontextualapplications
+ofsuchtechnologies(e.g.,smartcities).Thiswouldhavemadethemanualanalysisinfeasible.Tonarrowthesearchto
+our goal, we progressively refined such a query, using the results obtained as feedback. More specifically,we extracted
+from the relevant papers retrieved the key research terms that would allow us to precisely select that specific category
+ofarticles.
+Inthisphase,wefoundthattheterm testandthephrase “smart contract”appearedinrelevantarticles.Using
+aquerythatcombinesbothsuchparts,westillfoundasignificantnumberofstudiesnotrelevantforourSLR.Forexample,
+thestudybyYuetal. 26 proposesaparallelizationtechniquefortransitions,thatis,notatechniquefordetectingproblems
+insmartcontracts.Forthisreason,weidentifiedresearchtermsthatallowedustofurtherfilteroutsuchakindofpapers.
+Weusedtermscommonlyreflectingproblemsintermsoffunctionalandnon-functional(security-related)aspects,that
+is,defect,bug,fault,and vulnerability.Tocopewithcornercases,weusedwildcardsattheendofeachterm,
+toensurethatallthedeclensionsofthewordswereconsidered,regardlessofhowthesearchenginewasimplemented.
+For the only phrase we included, that is,“smart contract”, we needed to specify also its plural version (“smart
+contracts”)sincewildcardsaregenerallynotallowedinphrasequeries.
+Asaresult,wedefinedthefollowingquery:
+test* AND (“smart contract” OR “smart contracts”)
+AND (defect* OR bug* OR vulnerability* OR fault*)
+4.2 Step1:Initialcollectionofprimarystudies
+Wechooseanappropriateseriesofdatabasesinordertoincreasetheprobabilityoffindinghighlyrelevantstudies.We
+usethefollowingdigitallibraries:
+1. ACMDigitalLibrary; 27
+2. IEEEeXplore;28
+3. ScienceDirect;29
+4. SpringerLink;30
+Foreachdigitallibraryused,weexecutedthequeryreportedinSection 4.1andcollectedallarticlespublished.We
+slightlyadaptedthequerytoeachsearchenginesincesomeofthemrequiredtheuseofadifferentsyntax.
+We obtained the following results: (i) 119 papers from IEEE; (ii) 245 papers from ACM; (iii) 534 papers from
+ScienceDirect;(iv)902papersfromSpringerLink.InFigure 2weshowthedistributionofprimarystudiesfoundinthe
+firststep.
+4.3 Step2:Studyselection
+Whilethequerywedefinedallowedustoconsiderablyreducethenoiseintheinitialsetofprimarystudies,someofthem
+stillwerenotentirelyrelevant.Toexcludesuchstudies,wemanuallyanalyzedthearticlesselectedinthefirststep.Our
+selectionwasguidedbythefollowinginclusionandexclusioncriteria:
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 7 ---
+
+PIANTADOSIetal. 471
+IEEE eXplore ACM ScienceDirect SpringerLink
+Number of studies found in digital libraries
+0 200 400 600 800 1000
+FIGURE 2 Distributionofprimarystudiesfoundinthedigitallibraries
+• Include:
+– IC1:Papersdefininganapproachfordetectingfunctionalorsecurity-relatedproblemsinSCs;
+– IC2:PaperswritteninEnglish;
+– IC3:Peer-reviewedpapers(i.e.,weexcludegray-literature).
+• Exclude:
+– EC1:Surveys,literaturereviews,books,bookchapters,andmagazinearticles;
+– EC2:Paperswhichdonotprovideavalidation;
+– EC3:Conferencepapersforwhichajournalextensionwaslaterpublished;
+To apply such criteria, we performed two steps. First, we only analyzed the title and abstract of the papers: such a
+procedureallowedustoquicklyexcludethepapersthatwereclearlynotrelevant.Specifically,wecouldcheckthecriteria
+IC2,IC3,EC1,and,partially, IC1.Then,tochecktheremainingcriteria(i.e., IC1andEC2),wereadthecompleteremaining
+papers.
+Giventhe1800articlesretrievedusingthequerypreviouslydefinedonthedigitallibraries,we(i)selectedonly125
+studiesafterreadingthetitleandabstract,andwe(ii)selected68onesaftercarefullyreadingthem.
+4.4 Editorialandtemporalcollocation
+WeprovidebelowtheeditorialandtemporalcollocationoftheprimarystudiesselectedforourSLR.WereportinTable 1
+theconferencesandthejournalsinwhichtheprimarystudiesweselectedappear,orderedbyfrequency.
+Themajorityofthestudieshavebeenpublishedatconferences(61outof68):indeed,68articleshavebeenpresented
+in42differentconferencesandonlyin6differentjournals.Themostpraisedconferences(i.e.,4occurrences,reportedin
+bold)inwhicharepublishedstudiesontestingofsmartcontractsare:(i) InternationalConferenceonSoftwareEngineering
+(ICSE)and InternationalConferenceonAutomatedSoftwareEngineering (ASE).Instead,regardingjournals,wefoundno
+relevantresultgiventhatwecollectonly6occurrences,wheretheassignmentisonejournaltoonepaper.
+WereportinFigure 3thetemporalcollocationoftheselectedarticles(i.e.,thenumberofarticlespublishedineach
+year,from2015to2020).Itisinterestingtonoticethestepincreaseofthenumberofpublicationsfrom2018.Also,con-
+sideringthatweanalyzeonlythefirstfivemonthsof2020itisinterestingtoseethattherearealready10articlesin2020
+onthetestingofsmartcontracts.
+5 CLASSIFICATIONFRAMEWORK
+ToanswerourresearchquestionsoutlinedinSection 3,wedefinea classificationframework fortheprimarystudiesiden-
+tifiedinSection 4.Afterhavingidentifiedthedimensions,theattributes,andthevaluesforourclassificationframework,
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 8 ---
+
+472 PIANTADOSIetal.
+TABLE 1 Editorialcollocationofselectedarticles.
+Type Name
+#selected
+articles
+Conference InternationalConferenceonAutomatedSoftwareEngineering(ASE) 4
+InternationalConferenceonSoftwareEngineering(ICSE) 4
+ConferenceonComputerandCommunicationsSecurity(CCS) 3
+Object-orientedProgramming,Systems,Languages,andApplications(OOPSLA) 3
+InternationalConferenceon.SoftwareAnalysis,EvolutionandReengineering(SANER) 3
+AnnualComputerSecurityApplicationsConference(ACSAC) 2
+Asia-PacificSoftwareEngineeringConference(APSEC) 2
+InternationalWorkshoponDataPrivacyManagement(DPM) 2
+WorkingConferenceonVerifiedSoftware:Theories,Tools,andExperiments(VSTTE) 2
+SymposiumOnAppliedComputing(SAC) 2
+InternationalSymposiumonSoftwareTestingandAnalysis(ISSTA) 2
+InternationalWorkshoponEmergingTrendsinSoftwareEngineeringforBlockchain(WETSEB) 2
+JointEuropeanSoftwareEngineeringConferenceandSymposiumontheFoundationsofSoftwareEngineering(ESEC/FSE) 1
+AnnualInternationalConferenceonComputerScienceandSoftwareEngineering(CASCON) 1
+AnnualInternationalConferenceonPrivacy,Security,andTrust(PST) 1
+CCFChinaBlockchainConference(CBCC) 1
+InternationalConferenceonAdvancedInformationNetworkingandApplications(AINA) 1
+InternationalConferenceonBlockchain(BLOCKCHAIN) 1
+InternationalConferenceonCertifiedProgramsandProofs(CPP) 1
+InternationalConferenceonCommunicationandSignalProcessing(ICCSP) 1
+InternationalConferenceonFinancialCryptographyandDataSecurity(FC) 1
+InternationalConferenceonFormalEngineeringMethods(ICFEM) 1
+InternationalConferenceonFundamentalApproachestoSoftwareEngineering(FASE) 1
+InternationalConferenceonFutureDataandSecurityEngineering(FDSE) 1
+InternationalConferenceonInformationSecurityPracticeandExperience(ISPEC) 1
+InternationalConferenceonInternetofThings:Systems,ManagementandSecurity(IOTSMS) 1
+InternationalConferenceonNetworkandSystemSecurity(NSS) 1
+InternationalConferenceonPrinciplesofSecurityandTrust(POST) 1
+InternationalConferenceonProgramComprehension(ICPC) 1
+InternationalConferenceonRuntimeVerification(RV) 1
+InternationalConferenceonSmartComputingandCommunication(SMARTCOM) 1
+InternationalConferenceonSoftwareandComputerApplications(ICSCA) 1
+InternationalConferenceonComputationalScience(ICCS) 1
+InternationalSymposiumonFormalMethods(FM) 1
+InternationalSymposiumonLeveragingApplicationsofFormalMethods(ISoLA) 1
+NetworkandDistributedSystemsSecurity(NDSS) 1
+SymposiumonPrinciplesofProgrammingLanguages(POPL) 1
+TheComputerSecurityFoundationsSymposium(CSF) 1
+TheInternationalSymposiumonSoftwareReliabilityEngineering(ISSRE) 1
+SecuritySymposium(USENIX) 1
+WorkshoponProgrammingLanguagesandAnalysisforSecurity(PLAS) 1
+WorldConferenceonInformationSystemsandTechnologies(WORLDCIST) 1
+Totalpublications 61
+Journal JournalProgrammingandComputerSoftware 1
+ProgrammingLanguageswithApplicationstoBiologyandSecurity 1
+JournalBlockchainTechnology 1
+JournalIntegratingResearchandPracticeinSoftwareEngineering 1
+JournalofNetworkandComputerApplications 1
+IEEEAccess 1
+Totalpublications 6
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 9 ---
+
+PIANTADOSIetal. 473
+2015 2016 2017 2018 2019 2020
+Y ears of publication
+Number of articles
+0 5 10 15 20 25 30
+FIGURE 3 Distributionofresearchstudiesbyyears
+we labeled each article according to it. While labeling, we annotated additional details for each non-Boolean attribute
+thatwecouldusetofurtherimprovethedetailsoftheclassification,whichcouldresultintheintroductionofnewval-
+uesfortheattributes.WeshowinFigure 4thefinalversionoftheclassificationframework,with dimensions(darkgrey
+rectangles),attributes(whiterectangleswithsolidborders),and values(rectangleswithdashedborders),boththeones
+determineda-priori(whitefill)and a-posteriori(light-bluefill).Wefirstintroducetheinitialdimensions,attributes,and
+values of the framework (defined before starting the labeling process). Then, we describe the labeling process and the
+refinementoftheclassificationframework.
+5.1 Identificationofdimensions,attributes,andvalues
+Weidentifiedfour dimensions,oneforeachresearchquestion:approach(RQ 1),scope(RQ 2),targetedtechnologies(RQ 3),
+andreproducibility(RQ 4).Foreachdimension,wedefinedthe attributesthatwewereinterestedinanalyzing,basedon
+our research questions. Finally, for each attribute, we determined the possible values based on the possible values we
+expectedtoobserveaccordingtoboththeliteratureandourknowledgeonthetopic.
+RQ
+1:Approach. Withthe Approachdimensionweaimatcharacterizingtheapproachesintermsofthebasictech-
+niquesusedfordetectingissuesinSCs.Inaddition,wewanttocharacterizetheapproachesintermsoftheirscope,that
+is,inwhichcontextstheycanbeused.Thefirstobviousattributewewantedtoanalyzewasthebase methodologyusedin
+theapproachesdefinedtodetectissuesinSCs.Bothstaticanalysis(e.g.,symbolicexecution)anddynamicanalysis(e.g.,
+fuzzing)aretypicallyusedfordetectingdefectsintraditionalsoftwaresystems.Subsequently,wewanttounderstandthe
+propertiesverifiedbytheapproach.Sinceourreviewregardsbothnormalbugsandvulnerabilities,wepredeterminedtwo
+possiblevaluesforsuchanattribute: functionalfortheformer,and securityforthelatter.Wealsowantedtofindspecific
+issueswiththerelatedscopesthattheapproachcoulddetect( Issues).WhilenospecifictaxonomyexistsforSCsbugs,SWC
+providesacomprehensivelistofpossibleweaknesses(seeAppendix B)withtheirassociatedscopes(Tables B1–B3).There-
+fore,thepossiblevalueswecouldassigntosuchanattributeisthecompletelistofscopesassociatedtoeachweakness,
+plusanewscope,thatis, interactionbetweensmartcontracts ,dedicatedtothosevulnerabilitiescausedbyaninteraction
+between different smart contracts. To answer RQ1, we also wanted to understand how many approaches used only a
+methodologyandhowmany,instead,mixedtwoormoremethodologies(e.g.,machinelearninganddynamicanalysis).
+Therefore,wealsointroducedthe MixedBooleanattribute.
+RQ2: Targeted technologies. With theTargeted technologiesdimension we aim at characterizing the approaches in
+termsofthetechnologiestheyweredesignedtoworkon.First,wewantedtounderstandthe Blockchaintargetedbythe
+approach.Todefinethevaluesforsuchanattribute,weconsideredthetwomostpopularblockchaintechnologiessup-
+portingSCsatthetimeofthestudy,thatis,EthereumandBitcoin.Also,inthiscase,weincluded Othersasapossible
+valuetoincludeapproachesdefinedforotherblockchains.Eachblockchainmaysupportseveralhigh-orlow-levelpro-
+gramminglanguagestodefineSCs:weusedtheattribute ProgrammingLanguage toidentifythespecificprogramming
+languagestargetedbytheapproaches.Todefinethevalues, wetook intoaccountall theprogramminglanguagesused
+towritesmartcontractsforthetwoblockchainswepreviouslyconsideredforthe Blockchainattribute,thatis,Solidity,
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 10 ---
+
+474 PIANTADOSIetal.
+V&V 
+of 
+Smart
+Contracts 
+Reproducibility
+Approach Targeted 
+Technologies
+Public Dataset Public Tool or
+Framework
+EVM Bytecode
+Vyper
+Others
+Static Analysis
+Others
+Dynamic
+Analysis Methodology
+Mixed
+Yes
+No
+Yes No Yes No
+Blockchain
+Ethereum
+Bitcoin
+Others
+Multilanguage
+YUL+
+Bitcoin Scripting
+Language
+Yes
+No
+Symbolic
+Execution
+Fuzz Testing
+Machine
+Learning
+Formal Methods
+Taint Analysis
+Test Case
+Generation
+GitHub
+Etherscan
+Blockchain
+Paper
+GitHub
+Issues
+Functional
+Security
+Access Control
+Availability
+Confidentiality
+Integrity
+Interaction
+between SCs
+Non-
+Repudiation
+Other
+Programming
+Language
+Solidity
+YUL
+* Each a-posteriori values of Security has their sub-values that it is possible read in the
+Attribute Framework
+FIGURE 4 Thefinalversionoftheclassificationframework.Thegreyrectanglesindicatethe dimensions;thewhiteoneswithsolid
+bordersindicatethe attributes.Therectangleswithdashedbordersindicatethe values,withwhitefillindicating a-priorivalues,andthe
+light-bluefillindicating a-posteriorivalues.Eacha-posteriorivaluein“Security”hastheirownsub-values,availableinTables B1–B3.
+YUL/YUL+, EVM bytecode, Vyper (for Ethereum), and Bitcoin scripting language (for Bitcoin). Finally, as previously
+doneforthe Approachdimension,wecheckediftheapproacheswereabletotargetmorethanaprogramminglanguage
+throughthe MultilanguageBooleanattribute.
+RQ3:Reproducibility.Withthefourthandfinaldimension, reproducibility,wewantedtounderstandtowhatextentthe
+approachesandtheexperimentspresentedintheprimarystudiesweanalyzearereproducible.WedefinedtwoBoolean
+attributes: (i)public dataset, which allowed us to determine if the authors used a publicly accessible dataset of smart
+contractsforvalidatingtheirapproaches(includingdatasetsreleasedbytheauthorsinthearticle),and(ii) publictoolor
+framework,forcheckingiftheauthorspubliclyreleasedatleastaprototypeimplementingtheirapproachtoallowfuture
+researcherstouseitforcomparison.
+5.2 Articlelabelingandframeworkrefinement
+Three of the authors autonomously read and classified all the 68 primary studies identified by assigning one or more
+valuesforeachattributeprovidedbytheframework.Theauthorsdiscussedthecasesforwhichtherewasdisagreement
+also with a fourth author to find consensus. While for most of the attributes we found that the pre-determined values
+weregoodenoughtocharacterizethepapers,weobservedthatthesewereinsufficientforthefollowingattributes:
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 11 ---
+
+PIANTADOSIetal. 475
+• Approach/methodology:somespecifictechniquesrecurredthroughoutseveralpapers.Forexample,wefoundthat fuzz
+testingwasexplicitlymentionedinsevenarticles.Therefore,weaddedtotheframeworkthesecondlevelofpossible
+values,thatis,specificvaluesforthethreemainvaluesweinitiallydetermined.Asfor staticanalysis,weadded formal
+methods,symbolicexecution,and taintanalysis;weadded testcasegeneration andfuzztesting assub-valuesof dynamic
+analysis;finally,weaddedasinglesub-valuefor others,thatis, machinelearning.
+• Approach/issues:Wefoundthatresearcharticleswerefocusedontwotypesofissues: functionalandsecurity.Asfor
+security,weaddthesecondlevelofpossiblevalues,thatis,thescopereachedbyeachsingleSWC.Thus,weusethefol-
+lowingvalues: accesscontrol,availability,confidentiality,integrity,interactionbetweensmartcontracts ,non-repudiation,
+other.WedeterminedsuchscopesbyanalyzingthecharacteristicsoftheSWCstargetedintheresearchpapers.
+• Reproducibility/publicdataset:wefoundthatthepapersthatusedpubliclyavailabledatasetusedfivesources: GitHub,
+Etherscan (an analytics platform for the Ethereum blockchain),blockchain (i.e., they considered a subset of SCs
+deployedonaspecificblockchain),and Paper(i.e.,theydirectlyreportedonthepapertheSCsusedforevaluation).
+Otherpapersreportedalinktoanotherkindofresource,forexample,theyself-hostedthedataset.
+• Reproducibility/publictoolorframework : the authors that publicly released their approaches as tools or frameworks
+typicallyused GitHubforsharingthesourcecodeoftheirprogram;otherpapersreportedalinktotheprogramhosted
+throughadifferentservice(e.g.,privatewebpage).
+After this refinement of the taxonomy, two of the authors independently double-checked all the papers for such
+attributestopossiblylabelotherpapersaccordingtothismodifiedversionoftheframework.Itisworthnotingthat,for
+the attributes that provide more levels of values (i.e.,approach/methodology,approach/issuesand the two attributes of
+reproducibility)wekeptthemoregenericvalueweusedinthefirstclassificationbesidesthespecificoneswesetinthe
+secondpass.Forsuchattributes,weonlykeptthemoregenericvaluesforthearticlesthatusedthespecificnon-recurring
+valuesweaddedwhilerefiningtheclassificationframework.
+6 ANALYSISOFTHERESULTS
+Inthissection,weanswertheresearchquestionsandsummarizetheliteratureontheV&Vofsmartcontracts.Wereport
+in-depthresultscontainingthefullcharacterizationofall68articlesinAppendix A(TableA1).
+6.1 RQ1:Whatmethodologiesareusedtoverifysmartcontracts?
+We analyze the results obtained for theApproaches dimension of the classification framework to characterize the
+methodologiesusedtofacethechallengesderivingfromverificatingthecorrectnessofsmartcontracts.Inaddition,we
+analyzewhataretheproblemsfacedinallstudiestargetingfunctionalorsecurityissues.Figure 5showsthedistribution
+of the methodologies used for each approach we analyzed. In Table2we report for each approach its respective refer-
+ence.Itcanbenoticedthat staticanalysis isthemostcommonlyusedmethodand,morespecifically, formalmethods and
+symbolicexecution areverycommon.
+A lower number of approaches (16) usedynamicanalysis techniques. In this case,fuzztesting is preferred overtest
+casegeneration.Theformerindicatestheexecutionofsmartcontractsbyusingrandomandpossiblyunexpectedvalues.
+Inthecontextofsmartcontracts,afuzzingapproachidentifiesanissuewhentheviolationofthepredefinedtestoracles
+is detected, usually checking the result of transactions, log messages or blockchain accounts (i.e., wallet amount). The
+latterindicatesthegenerationoftestinputdatafollowingtheSCspecification. Machinelearning isstillnotverycommon
+(6articles),butitisgainingpopularity:allthearticlesthatusedML-basedapproacheswerepublishedafter2019,with
+thesingleexceptionofLiuetal. 39 Wefoundthat79.1%ofselectedstudiesuseonlyonemethodology.Instead,14(20.9%)
+researcharticlesusemorethanamethodology:12ofthemuseonlytwomethodologies,and2ofthemuseacombination
+ofthreemethodologies.
+Static analysis. Most of the approaches use formal methods, symbolic execution, or taint analysis. For example,
+Tsankov et al.40 proposed Securify, an approach that uses program analysis to prove the safety of Ethereum Smart
+Contract behavior, with respect to a given property. Securify performs a two-step analysis, where at first it extracts
+semanticinformationfromthecontract’sdependencygraph,thenitcheckscomplianceandsecuritypatternsoversuch
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 12 ---
+
+476 PIANTADOSIetal.
+Static Analysis
+Symbolic
+Execution
+Taint
+Analysis
+Formal
+Methods
+23
+52
+10 4
+Dynamic Analysis
+Fuzz TestingTest Case
+Generation
+2
+16
+7
+Others
+Machine
+Learning
+6
+15
+FIGURE 5 Distributionoftheverificationapproachesforeachdefinedclassificationcategory.
+TABLE 2 Referenceofverificationapproaches.
+Approach Description Reference
+Staticanalysis Analysisofsoftwaresystemwithouttheexecutionofprograms. Whichmannetal. 31
+Formalmethods Mathematicaltechniqueusedforthespecification,developmentand
+verificationofsoftwareandhardwaresystems.
+Gerhartetal. 32
+Symbolicexecution Analysisofaprogramtoassociateinputtoaspecificpartofaprogramto
+execute.
+Kingetal. 33
+Taintanalysis Processtoidentifysecurityimplicationsofthesoftwaresystemwiththe
+useoftheflowofuserinput.
+Boxleretal. 34
+Dynamicanalysis Analysisofsoftwaresystemduringtheexecutionofprograms. Ball 35
+Testcasegeneration Processtogeneratetestsuitesonasinglesystem,inwaytofinderrorsinit. Myers36
+Fuzztesting Automatedsoftwaretestingtechniquetogiveininputsrandomlydataas
+toasoftwaresystems.
+Gallagheretal. 37
+Others/machinelearning Processtounderstandandconstructlearningmodelsinordertoimprove
+tasksperformance.
+Mitchell38
+semantic information. One of these studies is the one by Mossberg et al.41 proposed Manticore, a symbolic execution
+frameworkforanalyzingbinariesandsmartcontract,exploringthestatespaceofthetargetedsmartcontracts.Gaoetal. 42
+proposedEasyFlow,ataintanalysisbasedtechniquetodetectoverflowvulnerabilitiesattheEVMlevel.Theirapproach
+candetecttheoverflowlevelofthetargetedsmartcontracts(i.e.,safe,potentialoverflow,manifestedoverflow,etc.)but
+also it can generate transactions to trigger potential overflows. Moreover, we found 15 out of the 52 research papers
+using static analysis approaches that did not match any of such categories of techniques. For example, the approach
+proposedbyLaietal. 43 detectsintegeroverflowinSCsbyusingasetofcustomXPathpatternsdefinedonthebasisof
+11differentscenariosofintegeroverflow.AnotherexampleistheapproachproposedbyGrechetal., 44 whichcanfind
+gas-focusedvulnerabilitiesinEthereumsmartcontracts.TheirapproachperformsastaticanalysisatEVMbytecodelevel,
+decompilingandthenreconstructingtheprogram’shigher-levelsemanticsusingabstractinterpretationtechniquesand
+programanalysis.Thus,52researchpapersarethesumof15researchstudiesthatdidmatchanyofsuchcategoriesof
+techniques,23researchstudiesthatmatchwithformalmethods,10researchstudiesmatchwithsymbolicexecutionand
+4researchstudiesmatchwithtaintanalysis.
+Dynamicanalysis.Inthiscategory,wehaveapproachesbasedon fuzztesting andtestcasegeneration .Thesetools
+simulate the execution of a large number of transactions to find vulnerabilities in contracts. For example, ReGuard
+45
+uses fuzzing to automatically detect reentrancy bugs in Ethereum smart contracts. This is achieved by generating and
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 13 ---
+
+PIANTADOSIetal. 477
+executing random diverse transactions. Zhang et al.46 proposed EthPloit, a test case generation tool focused on secu-
+rity exploits generation based on fuzzing, combined with static taint analysis. Specifically, EthPloit starts with static
+analysis to extract the ABI from byte code. Based on this, there is a test case generation phase, where also fuzzing
+is applied to optimize the generated test case. In the next steps, the test cases are selected (i.e., successful exploits)
+and the reward function for the test case generator is adjusted. Besides such specific techniques, we found that 7 arti-
+cles out of 16 define approaches based on dynamic analysis used techniques different fromtest case generationand
+fuzz testing. For example, Chen et al.47 proposed an approach to dynamically adjusts the gas costs of EVM opera-
+tions according to the number of executions to avoid DoS attacks: indeed, such an approach aims at avoiding that
+failing to properly set the gas costs on Ethereum allows attackers to launch DoS attacks. Moreover, Nguyen et al.48
+proposed some behavior-based methods to detect attack vectors on Ethereum smart contracts, such as vulnerabili-
+ties in the Solidity level. They implemented and then tested the Abbe tool by using a test suite composed of smart
+contracts containing vulnerabilities. As a result, their tool not only detects known attacks but also zero-day attack
+patterns.
+Others. Most of the articles marked asothers(6 out of 15) use approaches mainly based on machine learning. For
+example,Momenietal. 49 proposedamachinelearningmodelthatdetectssecurityvulnerabilitiespatternsinsmartcon-
+tracts.Theyusedtwostaticcodeanalyzerstobuildatrainingdatasetcomposedof1000smartcontractsverifiedonthe
+Ethereumplatform.Then,theytrainedanarrayofmachinelearningmodelssuchasdecisiontrees,randomforest,neural
+network,andSVMfordifferentsecurityvulnerabilities.Asaresult,theirapproachisable tofind16differentvulnera-
+bilitieswithanaverageaccuracyof95%.Ontheotherhand,someresearchpaperbelongingto otherscategoryintroduce
+techniquesformutationtesting,thatis,formeasuringthequalityofthetestsuiteoftheSCs.Whilesuchapproachesdo
+notdirectlycheckifagivenSCcontainsbugsorvulnerabilities,theyindirectlyachievethisgoalbyfindingblindspots
+for the test suite. Improving the test suite, in turn, possibly allows finding more issues in the SCs. For example, Chap-
+manetal.
+50 proposedDeviant,amutationtestingtoolforSolidity.DeviantgeneratesandrunsmutantsgivenaSolidity
+projecttoevaluatetheeffectivenessofthetestsuiteaccordingtotheSolidityfaultmodel.Lietal. 51 introduceMuSC,a
+mutationtestingtoolforEthereumsmartcontractsimplementingasetofnovelmutationoperatorsfortheSoliditypro-
+gramminglanguage.Anotherexampleofanapproachlabeledas otheristheworkbyWangetal. 52 Thearticleintroduces
+ahigh-availability andunifiedinputFilter-basedSecureFramework forEthereumsmartContract (FSFC), designedto
+dynamically identify and discard bad inputs before they getting processed. In this way, the availability of the deployed
+smart contracts is not impacted avoiding suspending the contract service. Besides, Wang et al.
+53 proposed a technique
+focusedontransaction-relatedvulnerabilities.Theirapproach,VULTRON,candetectirregulartransactionsduetovar-
+ious types of adversarial exploits, building an oracle that can effectively distinguish transactions that are the results of
+maliciousexploitsfromnormalones.
+Mixedapproaches. 14outof68articlespresentedapproachesthatcombinetwoorthreecategoriesoftechniquesto
+detectissues.TheapproachpresentedbyHeetal. 54 isaclearexampleofmixedapproach:itcombines symbolicexecution
+(i.e.,staticanalysis), fuzztesting,and machinelearning.Theirapproachcombinesaneuralnetworkwithsymbolicexecu-
+tiontodefineatechniqueabletoautomaticallydefinefuzzingpolicies.Throughsuchpolicies,afuzzergeneratesinputs
+forunseenEthereumSCs.
+Issues. We found that 43 studies out of 68 studies (64%) are focused on security, while only 24 studies (36%) tar-
+getfunctionalissues.SucharesultwasexpectedsincevulnerabilitiesinSCsmayhavearelevanteconomicimpact.The
+mostanalyzedscopeis availability,whichhasbeenstudiedin37researchstudies(55.2%)anditisassociatedto12SWCs
+(i.e., SWC-128). Inaddition,5 studieshave beenstudiedthisscope without considerother scopes.
+47,55–58 Another rele-
+vant scope isconfidentiality. Indeed, this scope has been studied in 30 papers (44.8%) and it is associated to 12 SWCs.
+Issues related toaccess controlwere considered in 20 research studies (i.e., 29.8% of the total). The categoriesintegrity
+and non-repudiation are covered only by one article each (i.e., the one by Kolluri et al.59 and the one by Liu et al.,45
+respectively).Finally,asforthescopeweintroduced,thatis, interactionbetweensmartcontracts ,wefoundthatitisquite
+widespread:17researchstudies(25.4%)targetedsuchanissue.WereportinFigure 6thedistributionofthespecificsecu-
+rityvulnerabilitiesinresearchpapers.Themoststudiedweaknesses,thatis, SWC-101(integeroverflowandunderflow )
+andSWC-107(reentrancy),havebeenaddressedbytheapproachesdefinedin19articles.Instead,wefoundthat8vul-
+nerabilities located in the SWC registry have not been explored by any study: such weaknesses areSWC-103(Floating
+Pragma),SWC-117(SignatureMalleability),SWC-118(IncorrectConstructorName ),SWC-121(MissingProtectionagainst
+SignatureReplayAttacks ),SWC-122(LackofProperSignatureVerification ),SWC-127(ArbitraryJumpwithFunctionType
+Variable), SWC-130(Right-To-Left-Override control character (U+202E)),a n dSWC-131(Presence of unused variables).
+Thisshowsagapintheliteratureconcerningarelativelylargeportionofknownvulnerabilities.
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 14 ---
+
+478 PIANTADOSIetal.
+SWC−101
+SWC−107
+SWC−106
+SWC−116
+SWC−128
+SWC−110
+SWC−114
+SWC−105
+SWC−112
+SWC−132
+SWC−104
+SWC−134
+SWC−113
+SWC−115
+SWC−120
+SWC−108
+SWC−119
+SWC−129
+SWC−100
+SWC−123
+SWC−133
+SWC−X3
+SWC−102
+SWC−109
+SWC−111
+SWC−124
+SWC−125
+SWC−126
+SWC−135
+SWC−136
+SWC−X1
+SWC−X2
+0 5 10 15 20
+FIGURE 6 Numberofpapers(x-axis)targetingsecurityvulnerabilities(y-axis).
+Vulnerabilities missingfrom SWC.Reading and analyzing the research articles involved in the study, we found
+thatsomeofthearticlesmentionandaddressvulnerabilitiesmissingfromtheSWCregistry.Specifically,wefoundthree
+vulnerabilitiesofsuchakind.Forconvenience,weassignanunofficialincrementalSWC-ID(i.e.SWC-Xi)tosuchnew
+vulnerabilities.Thefirstvulnerabilitywefoundis externalcalltountrustedcontract ,identifiedas SWC-X1.Thisvulner-
+ability was studied by Momeni et al.49 Such a weakness manifests when a SC delegates some of its functionalities to
+anexternalcontractthatisinaccessible.Indeed,theimplementationofsuchanexternalSCcanhavehiddenmalicious
+behaviors. While we found no SWC weakness related to such a vulnerability, we found other traces of such a weak-
+ness,beyondthepreviouslymentionedarticle.Arepositorycontainingacatalogueofsmartcontractsformallyverified
+byruntimeverificationand/orcollaboratorsprovidesacomprehensivelistofvulnerabilities,alternativetoSWC,which
+includesExternalContractReferencing ,
+60 whichisconceptuallyrelatedtoour SWC-X1.Anothervulnerabilitywefoundis
+Byte-manipulation,identifiedas SWC-X2.Parketal. 61 proposedanapproachforfixingsuchavulnerability.OntheDecen-
+tralizedApplicationSecurityProject(DASP)Top10,thisvulnerabilitycouldbeclassifiedinthefamilyofDoSattacks. 62
+Thisvulnerabilityisduetothefactthatthebyte-wisesplittingandmergingoperationscannotavoidperformancepenal-
+ties:forexample,alargeformulashouldbeexecutedforeveryloadintomemory.Thebyte-wisesplittingoperationisused
+tooperateonthe32-bytewordtosplititin32chunksofbytes(i.e.,returnedfromthe32-byteword).Inthisway,chunks
+canbestoredinthelocalstorage,whichisabyte-addressablememoryandcanberepresentedasanarrayofbytes.Instead,
+thebyte-wisemergingoperationisusedtooperateon32chunksofbytestotransformtheminto32-bytewordsandstore
+theminthelocalstackorintheglobalstorage.Thesetwotypesofmemoryareword-addressable,thatis,theyarebased
+onanarrayof32-bytewords.Thelastvulnerabilitywefoundisthe ShortAddressAttack ,identifiedas SWC-X3.Ashouri
+etal.
+63 andLiaoetal. 64 introducedapproachesfordetectingsuchaweaknessinSCs. SWC-X3isdiscussedinthe Decen-
+tralizedApplicationSecurityProject(DASP)Top10of2018 65 andthuscanbeagoodcandidatetobecomeanewelement
+oftheSWCregistry.Someapproaches(e.g.,theoneproposedbyHonigetal. 66)basetheirapproachonsucharegistry.
+Therefore,thefactthatsuchvulnerabilitiesaremissingfromtheSWCregistryisarelevantissue.
+Approachestargetingspecificvulnerabilities. Therearetwomainmethodologiesusedfordetectingvulnerabil-
+itiesinsmartcontracts:themajorityoftheapproachesfocuson revealingthepresenceofvulnerabilities,thusallowing
+developers to remove them, or onproving their absence (e.g., KEVM,57 Securify,40 Zeus67); other approaches in this
+research area are able to automatically build exploits (e.g., MAIAN,68 Manticore,41 and teEther69). Other approaches
+usealternativemethodologies.ContractLarva 70 checkstheexecutionofsmartcontracts,insertingsomecodeinsidethe
+alreadywrittencodetoverifytheirbehavior.Aboutahalfoftheapproachesstarttheanalysiswiththebytecodeofcon-
+tracts.ThisisduetothelackofformalsemanticinSolidity,butalsofromthechangesinthebehavioraccordingtothe
+differentversionsofthecompiler.Forwhatconcernstheusedmethodstotestthesesmartcontracts,thebiggestpartof
+theapproachesuseduntilnowapplieslargelydynamicandstaticanalysis,forexample,SolAnalyser.
+71 Oyente 72 takes
+intoaccountthreeparticularvulnerabilities,thatis,transaction-orderingdependent(TOD),timestamp,andreentrancy.
+Reentrancyvulnerabilityisoneofthemostdangerousandistheonethatcausedseveralattackswiththelossofvarious
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 15 ---
+
+PIANTADOSIetal. 479
+millionsofdollars.Otherapproaches,likeManticore, 41 Securify, 40 SmartCheck,73 trytocatchalargersetofvulnerabil-
+ities.Forwhatconcernsformalverification,KEVM 57 isclearlythefavoriteforitsmaturity,withtheinconveniencethat
+itsuserequiresexpertiseinthebytecodeofEVM.Securify 40 isthemostadvancedapproachabletocheckformalguar-
+anties.Osiris74 isspecializedinintegerbugs,whileMAIAN 68 analyzesthreespecifickindsofvulnerability,forexample,
+theself-destructionofsmartcontracts.MAIANiscomposedoftwomajorcomponents:symbolicanalysisandconcrete
+validation.Indetail,MAIANperformsthesymbolicanalysisonthesmartexecutiontracesofsmartcontractstofindout
+tracevulnerabilities.Moreover,aconcretevalidationruntimeiscalledtoreducethenumberoffalsepositives.Concrete
+validationisusedtoexecutethecontractwiththeconcretevaluesofthetransactionsreturnedbythesymbolicanalysisto
+verifyifthepropertyisverifiedintheconcreteexecution.Iftheconcreteexecutionfailstoreturnaviolationofthetrace
+property,thecontractismarkedasfalsepositive,andtruepositive,otherwise.
+Approachestargetinggenericvulnerabilities. Itisinterestingthat,intwoparticularstudies,theauthorsdealwith
+securityaspectswithoutdelvingintospecificvulnerabilities.Forexample,Liuetal.
+39 definedasemantic-awaresecurity
+auditingtechnique.ThistechniquecanbecalledS-GRAMforEthereumbecauseauthorscombineanN-gramlanguage
+modelandalightweightstaticsemanticlabeling.Inthisway,potentialvulnerabilitiescanbepredictedbydetectingirreg-
+ulartokensequences.TheirresultsshowthattheS-GRAMisabletoidentifysecurityissues.Zupanetal. 75 proposeda
+methodandaprototypetooltogeneratesecuresmartcontractsbasedonPetriNets.PetriNetsisavisualizerofmodels
+forprocessesandworkflows.Thegoaloftheirstudyistocreateasecuresmartcontracttemplateforeasydeploymentofa
+supportedblockchainplatform.TheirmaincontributionisthecreationofsmartcontractsviaPetriNetssothatdevelopers
+minimizelogicalerrors.
+SummaryofRQ 1.Mostoftheapproachesforverifyingsmartcontractsarebasedonstaticanalysisand,specifi-
+cally,formalmethods andsymbolicexecution arethemostfrequentlyusedtechniques.Machinelearningisused
+inonly6articles,butallofthemarerecent,suggestingagrowinginterestinthefield.Mostofthearticlesweana-
+lyzedaimatverifyingthesecurityofSCs.Bothresearchandpracticeinthisfieldarenotmatureyet:wefoundthat
+8weaknessesfromtheSWCregistryarenotaddressedbyanystate-of-the-artapproach,while3vulnerabilities
+addressedbysomeapproachesarenotincludedinSWC.
+6.2 RQ2:Whichtechnologiesaretargetedbytheavailableapproaches?
+Weanswerthisresearchquestionbyanalyzingthelabelingresultsrelatedtothe targetedtechnologies dimensionof
+ourclassificationframework.Weanalyzeallselectedresearchpaperstoseewhatisthetypeofblockchainusedinevery
+singlestudy.Wefindthatalmostallthestudies(62,i.e.,92.5%)targetSCsdeployedontheEthereumblockchain.This
+isnotsurprising:previousstudies 25 alreadyreportedthatEthereumisthemostcommonlyusedplatformfordeploying
+smart contracts. Therefore, it is natural that most of the approaches from the literature are meant to work on such a
+platform.Wefoundonly4researcharticles(5.9%)thattargettheBitcoinblockchain.Finally,wefoundonly3articles(i.e.,
+4.5%)thattargetdifferenttypesofblockchain.Specifically,Wangetal. 76 defineanapproachforverifyingSCsdeployed
+ontheAzureblockchain,whileSergeyetal. 55 targetZilliqa.Finally,Zeus 67 targetsboththeHyperledgerFabricandthe
+Ethereumblockchain.Figure 7showsthedistributionofblockchaintypes.
+Inaddition,wecanclassifyblockchainbytype.Therearefourtypesofblockchain:public,private,hybrid,andconsor-
+tium.ExamplesofpublicblockchainsareBitcoinandEthereum,whileHyperledgerandCorbaareprivateblockchains.
+In hybrid blockchains, for example, we can find Ripple network and XRP network. Finally, examples of consortium
+blockchains are Tendermint and Multichain. In our study, we have a majority of public blockchains, given that 92.5%
+ofstudiesarebasedonEthereum,and5.9%onBitcoin.Also,thestudyofSergeyetal.
+55 usedZilliqa,anotherexample
+of public blockchain. We have also 2 studies based on private blockchains, that is, Hyperledger Fabric67 and Azure
+blockchain.76
+WereportinFigure 8thelabelingresultsforthetargeted programminglanguage.Solidity(47articles,70.1%)isthe
+mosttargetedprogramminglanguages(e.g.,bySolAnalyser, 71 Grossmanetal., 77 andZakrzewskyetal. 78).Again,thisis
+not surprising, since Solidity is the most widely used high-level programming language for writing smart contracts for
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 16 ---
+
+480 PIANTADOSIetal.
+Ethereum Bitcoin Others
+0 1 02 03 04 05 06 07 0
+FIGURE 7 Distributionofblockchaintypes.
+Solidity EVM Bytecode Vyper
+Bitcoin Scripting
+Language Others YUL YUL+
+01 0 20 30 40 50
+FIGURE 8 Distributionoftheuseofprogramminglanguages.
+Ethereum.Inaddition,wefoundparticularattentionintheliteraturetoEVMbytecode,with23(34.3%,)involvedarticles,
+forexample,Baietal., 79 Maetal. 80 andZhangetal. 81 EVMbytecodeisthelow-levellanguageinwhichEthereumSCs
+mustbecompiledtobeexecuted;therefore,itisnaturalthatsomeapproachesspecificallytargetsuchalanguageinstead
+of other high-level languages. We found 6 studies (8.9%) that use both Solidity and EVM bytecode.40,45,53,55,72,82 Other
+programminglanguagesarerarelytargetedbythestate-of-the-artapproaches:3studies(i.e.,4.5%)targetedVyper, 44,83,84
+but they also target Solidity as well; 3 studies target the Bitcoin scripting language.85–87 Only the approach proposed
+byJiaoetal. 84 usesaprogramminglanguagedifferentfromtheonesprovidedinourframework.Suchaprogramming
+languageisBamboo, 88 alanguagelesspopularthanthealternativesforEthereumSCs.Suchalanguageisnotmentioned
+in the Ethereum official documentation. The large majority of the papers we analyzed (58, i.e., 86.6%) target a single
+programminglanguage,while9ofthem(13.4%)targetmorethanaprogramminglanguage.
+Toprovideacomprehensiveviewoftherelationshipbetweenvulnerabilitiesandprogramminglanguages,wereport
+thecategorizationprovidedthroughourclassificationframeworkintermsofsuchaspectsinTable 3.
+SummaryofRQ 2.ThelargemajorityofarticlestargetSCsdevelopedforEthereumand,morespecifically,the
+oneswritteninSolidity.Thereisaneedfornewapproachesforothercommonlyusedblockchains,suchasBitcoin
+andHyperledgerFabric.
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 17 ---
+
+PIANTADOSIetal. 481
+TABLE 3 Coveragewithrespecttothevulnerabilitiesobservedandthedifferentprogramminglanguages.
+Vulnerabilities Programminglanguages
+Dataset
+Functional
+SWC-100
+SWC-101
+SWC-102
+SWC-103
+SWC-104
+SWC-105
+SWC-106
+SWC-107
+SWC-108
+SWC-109
+SWC-110
+SWC-111
+SWC-112
+SWC-113
+SWC-114
+SWC-115
+SWC-116
+SWC-117
+SWC-118
+SWC-119
+SWC-120
+SWC-121
+SWC-122
+SWC-123
+SWC-124
+SWC-125
+SWC-126
+SWC-127
+SWC-128
+SWC-129
+SWC-130
+SWC-131
+SWC-132
+SWC-133
+SWC-134
+SWC-135
+SWC-136
+SWC-X1
+SWC-X2
+SWC-X3
+Solidity
+EVMbytecode
+Vyper
+YUL
+YUL+
+Bitcoinscripting
+language
+Others
+Akcaetal. 71 ✓ ✓ ✓✓ ✓✓ ✓ ✓
+Albertetal. 82 ✓ ✓ ✓
+Ashourietal. 63 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Azzopardietal. 70 ✓ ✓
+Bhargavanetal. 89 ✓✓ ✓✓
+Changetal. 90 ✓ ✓
+Chapmanetal. 50 ✓ ✓
+Chatterjeeetal. 83 ✓ ✓ ✓
+Chenetal. 47 ✓✓
+Dongetal. 91 ✓ ✓
+El-Dosukyetal. 92 ✓ ✓
+Feistetal. 93 ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Fuetal. 94 ✓✓ ✓ ✓✓ ✓ ✓ ✓✓ ✓
+Gaoetal. 42 ✓ ✓
+Grechetal. 44 ✓ ✓✓ ✓ ✓ ✓
+Grossmanetal. 77 ✓ ✓
+Heetal. 54 ✓✓ ✓ ✓ ✓ ✓ ✓
+Hiraietal. 56 ✓ ✓ ✓ ✓
+Honigetal. 66 ✓ ✓
+Jiangetal. 95 ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Jiaoetal. 84 ✓ ✓✓ ✓
+Kalraetal. 67 ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Klompetal. 85 ✓
+Kollurietal. 59 ✓ ✓
+Kruppetal. 69 ✓✓ ✓
+Lahbibetal. 96 ✓ ✓
+Laietal. 43 ✓ ✓
+Lietal. 51 ✓ ✓
+Liaoetal. 64 ✓✓ ✓✓✓✓✓ ✓✓ ✓ ✓ ✓ ✓✓
+Liuetal. 45 ✓ ✓ ✓
+Liuetal. 39 ✓ ✓
+Luuetal. 72 ✓ ✓ ✓ ✓ ✓ ✓
+Maetal. 80 ✓ ✓
+Medeirosetal. 97 ✓ ✓
+Momenietal. 49 ✓ ✓✓✓ ✓ ✓ ✓✓ ✓ ✓✓ ✓
+Mossbergetal. 41 ✓ ✓
+Nguyenetal. 48 ✓✓ ✓✓ ✓ ✓ ✓
+Nikolicetal. 68 ✓ ✓ ✓ ✓
+Parketal. 61 ✓ ✓✓ ✓
+Pengetal. 98 ✓ ✓ ✓
+Sergeyetal. 55 ✓✓ ✓
+Shishkinetal. 99 ✓ ✓
+Songetal. 100 ✓✓ ✓ ✓ ✓
+Tianetal. 101 ✓ ✓ ✓
+Tikhomirovetal. 73 ✓ ✓ ✓✓ ✓✓ ✓✓✓ ✓✓ ✓✓ ✓ ✓ ✓
+Torresetal. 74 ✓ ✓ ✓
+Tsankovetal. 40 ✓✓✓ ✓ ✓ ✓ ✓ ✓
+Wangetal. 102 ✓ ✓ ✓ ✓ ✓
+Wangetal. 76 ✓ ✓
+Wangetal. 52 ✓ ✓
+Ye et al.103 ✓✓ ✓✓ ✓
+Zhangetal. 46 ✓ ✓ ✓ ✓ ✓
+Zhangetal. 104 ✓✓ ✓
+Zhangetal. 81 ✓ ✓ ✓ ✓
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 18 ---
+
+482 PIANTADOSIetal.
+6.3 RQ3:Howreproduciblearetheapproachesandstudiesconducted?
+Wereporttheresultsofourlabelingintermsof reproducibilityforthearticlesweanalyzed.Asforthe publicdataset,we
+observedthatabouthalfofthepapers(31,i.e.,46.3%)provideoruseapubliclyavailabledatasetthatallowsindependent
+replicationsoftheresults.Mostofthestudiesthatshareadataset(16,i.e.,23.9%),useGitHub(e.g.,thestudiesbyPeng
+etal.,98 Wangetal., 76 andMedeirosetal 97).Otherstudies(6,9.0%)thatprovidethedatasetthroughEtherscanwiththe
+dateofaccesstothesite(e.g.,SMARTSHIELD, 81 thestudybyChang etal., 90 andthestudybyKolluri etal 59).Other4
+(6.0%)studiesprovidetheirdatasetsthroughdifferentplatforms(e.g.,Soliaudit 64 useGoogleDrive).Finally,3(i.e.,4.5%)
+researchstudiesdirectlyprovidethesmartcontractsusedintheirstudiesdirectlyinthepaper. 47,85,91 WereportinTable 4
+thesizeandtheyearofintroductionofallthedatasetsavailableintheliterature.
+In terms ofpublictoolorframework , we found that only 25 (i.e., 37.3%) research papers publicly share a prototype
+toolimplementingtheapproachpresentedinthearticle.21outof25studiesprovidetheirtoolthroughaGitHubreposi-
+tory.58,59,66 4studiesreleasetheirtoolusinganexternalprovider(e.g.,self-hostedwebpage),thatis,Albertetal., 82 Klomp
+et al.,85 Luu et al.,72 and Securify.40 Only one paper98 provides its tool through both a Github repository and another
+platform(Wandbox).Wefoundtwocasesinwhichthetoolswerenotpubliclyreleased,butforwhichatooldemowas
+providedasaYouTubevideo *.W ereportinT able5thelinkstoallthetoolswefoundinthearticleswereviewed.
+Toprovideabroaderviewoftheexperimentalcontextofthestudies,weannotated,foreachpaper,theapproaches
+thattheauthorsusedasbaselinestoevaluatetheirapproach.WeshowinFigure 9thenumberofpapersthatusedeach
+baseline(wereportonlythebaselineapproachesusedbyatleasttwostudies).Inthisfigure,weonlyreportstudiesthat,
+intheirevaluation,comparethetechniqueintroducedinthepapertoabaseline.Alltheapproachescommonlyusedas
+baselinesarepubliclyavailableastoolsonGitHub,exceptforZEUS 67 (usedby5papers),ReGuard, 45 andKEVM57 (both
+usedby2papers).
+Oyente 72 is the most used baseline. This is probably due to the fact that such an approach was one of the first in
+thefieldandithasservedasthestartingpointforseveralotherprojects,alsobecauseitisanopen-sourcetool.Oyente
+is basically a symbolic execution framework to help developers to find potential security bugs of the Ethereum smart
+contractsandworksontheEVM.Itconsistsoffourmodules,namelyCFGBuilder,Explorer,CoreAnalysis,andValidator.
+TheCFGBuilderconstructsacontrolflowgraphofthecontract,thecontracts’CFGisprovidedtotheExplorer,which
+symbolically executes the contract. Finally, the output is fed to the CoreAnalysis, which targets vulnerabilities such as
+transaction-ordering dependence,timestamp dependence,mishandled exceptions, and reentrancy vulnerability. In the
+end,thevalidatorfiltersoutfalsepositivescontractsflaggedbythetool.
+We report in Figure10 a graph in which the nodes represents papers and the directed edges indicate a paper has
+usedtheapproachdefinedinthepointedpaperasabaseline.Thismapmayguidefutureresearcherstoselectthemost
+appropriatebaselinewithwhichtheycancomparetheirnovelapproaches.
+SummaryofRQ 3.Abouthalfofthepapersanalyzedsharedtheirdatasets,whileaboutathirdofthempublicly
+releaseaprototypetoolimplementingthedefinedapproach.Weobservedthat,naturally,open-sourcetoolsare
+morelikelytobeusedasbaselinesinotherstudiesandtobeextended.
+6.4 Discussionandopenproblems
+Smartcontracttechnologyisaquitenewtopicintheresearchcontext.Duringthelastfewyears,blockchaintechnology
+has grown rapidly involving new tools and application contexts other than just being used as a virtual currency. This
+impliesthatthereisagrowingneedfornewtechniquesandapproachesthatsupportthenewfeaturesintroducedinthe
+upcomingnewversionsofthesoftwaresystembehindthespecificSCtechnology.Therearesecurityvulnerabilitiesthat
+arestillnotdiscovered(zero-dayvulnerabilities),evenifsomeapproachesspecificallytargetthiskindofsecurityissues. 48
+Notethatourreviewwasspecificallyfocusedonapproachestargetingsmartcontracts.Someissues,however,mightbe
+externaltotheSCs,forexample,theymayberelatedtothestructureofthenetwork.Forexample,Xuetal.
+106 (whichwe
+excludedfromourliteraturereview)proposedanapproachforthedetectionofeclipseattacks.Thiskindofattackenables
+*TheapproachbyLiuetal. 45 isavailableat https://youtu.be/XxJ3_-cmUiY,whiletheapproachbyParketal. 61 isavailableat https://youtu.be/
+4XBcAclq0Vk
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 19 ---
+
+PIANTADOSIetal. 483
+TABLE 4 DatasetsofSCsintheliterature.
+Dataset Size Year
+Akcaetal. 71 1838smartcontracts 2019
+Albertetal. 82 24,000smartcontracts 2019
+Ashourietal. 63 12real-worldandeducationalsmartcontracts 2020
+Azzopardietal. 70 TheERC-20tokenstandard 2018
+Bhargavanetal. 89 112,802smartcontracts 2016
+Changetal. 90 36,099smartcontracts 2019
+Chapmanetal. 50 3programs 2019
+Chatterjeeetal. 83 36,764real-worldEthereumsmartcontracts 2019
+Chenetal. 47 16,000executiontraces 2017
+Dongetal. 91 2smartcontracts 2019
+El-Dosukyetal. 92 Crawlerpersmartcontracts 2019
+Feistetal. 93 36,000smartcontracts 2019
+Fuetal. 94 Morethan10,000smartcontracts 2019
+Gaoetal. 42 Repositorysoftware 2019
+Grechetal. 44 AllprogramsavailableontheEthereumblockchainonApril9,2018 2018
+Grossmanetal. 77 3,444,354blocksofthemainEthereumblockchain 2017
+Heetal. 54 18,498smartcontracts 2019
+Hiraietal. 56 Testsuite 2017
+Honigetal. 66 2Smartcontractprojects 2019
+Jiangetal. 95 6991smartcontracts 2018
+Jiaoetal. 84 482test 2020
+Kalraetal. 67 22,493smartcontracts 2018
+Klompetal. 85 2examplescripts 2018
+Kollurietal. 59 5000smartcontracts 2019
+Kruppetal. 69 38,757smartcontracts 2018
+Lahbibetal. 96 1smartcontractnamedaccesscontrol(AC)developedintheOrBACaccesscontrolmodel 2020
+Laietal. 43 7000smartcontracts 2020
+Lietal. 51 Truffleprojectwithrelatedcontractsandtestsuite 2019
+Liaoetal. 64 17,979samples 2019
+Liuetal. 45 5modifiedsmartcontracts 2018
+Liuetal. 39 Fortrainingset43,553deployedsmartcontractsandfortestset1500smartcontracts 2018
+Luuetal. 72 19,366smartcontracts 2016
+Maetal. 80 10real-worldsmartcontracts 2019
+Medeirosetal. 97 5projects 2019
+Momenietal. 49 13,745smartcontracts 2019
+Mossbergetal. 41 100Ethereumsmartcontracts 2019
+Nguyenetal. 48 Testsuite 2019
+Nikolicetal. 68 970,898smartcontracts 2018
+Parketal. 61 3projects 2018
+Pengetal. 98 1838realsmartcontracts 2019
+Sergeyetal. 55 4kindofcontractsusedonEthereum:ERC20,ERC721,auctionandcrowdfunding 2019
+Shishkinetal. 99 MiniDAOsmartcontractsautoprodotto 2018
+Songetal. 100 49,502smartcontracts 2019
+Tianetal. 101 20smartcontracts 2019
+Tikhomirovetal. 73 3smartcontracts 2018
+Torresetal. 74 1.2millionofsmartcontracts 2018
+Tsankovetal. 40 1datasetwith24,594smartcontractsand1datasetof100smartcontractswritteninSolidity 2018
+Wangetal. 102 31,097smartcontracts 2019
+Wangetal. 76 AllsamplesmartcontractsthatareshippedwithWorkbench +applicationpoliciesontheGithubrepositoryofAzure
+blockchain
+2019
+Wangetal. 52 2privatechainandseveralreal-worldsmartcontracts 2020
+Ye et al.103 31,097smartcontractsin561files 2020
+Zhangetal. 46 49,522smartcontracts 2020
+Zhangetal. 104 100randomlychosenrealworldsmartcontracts 2019
+Zhangetal. 81 2,214,409real-worldsmartcontracts 2020
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 20 ---
+
+484 PIANTADOSIetal.
+TABLE 5 Publiclyavailableframeworksandtoolsforfindingissuesinsmartcontracts.
+Type Framework Link
+GitHub Amanietal. 58 https://git.io/JJxne
+Azzopardietal. 70 https://git.io/JJxZ6
+Feistetal. 93 https://git.io/JJxn7
+Grechetal. 44 https://git.io/JJxZb
+Grossmanetal. 77 https://git.io/JJxnP
+Heetal. 54 https://git.io/JJxnL
+Honigetal. 66 https://git.io/JJxZu
+Jiangetal. 95 https://git.io/JtD2r
+Jiaoetal. 84 https://git.io/JJxZz
+Kollurietal. 59 https://git.io/JJxnf
+Lietal. 51 https://git.io/JtD2F
+Medeirosetal. 97 https://git.io/JJxnS
+Mossbergetal. 41 https://git.io/v7beQ
+Nguyenetal. 48 https://git.io/JJxZa
+Nikolicetal. 68 https://git.io/JJxct
+Sergeyetal. 55 https://git.io/JJxZd
+Tikhomirovetal. 73 https://git.io/JJxn6
+Torresetal. 74 https://git.io/JJxny
+Zhangetal. 104 https://git.io/JJxnk
+Gaoetal. 42 https://git.io/Jtybh
+Pengetal. 98 https://git.io/JtyNf
+Other Albertetal. 82 http://costa.fdi.ucm.es/papers/costa/safevm.ova
+Klompetal. 85 https://git.science.uu.nl/r.klomp/BitcoinAnalysis
+Luuetal. 72 https://www.comp.nus.edu.sg/loiluu/oyente.html
+Tsankovetal. 105 https://securify.ch
+Pengetal. 98 https://wandbox.org/permlink/PnaL6bO9zipKRuKu
+maliciousactorstoisolateasystemuserbytakingcontrolofalloutgoingconnections.Toavoidthiskindofsecurityissue,
+specializedmiddlewarescanbeadopted,suchasspecializedfirewallsforthemonitoringoftheoverallnetworktraffic.
+Wediscussbelowsomegapshighlightedbyourliteraturereviewthatfutureresearchshouldtrytofill.
+Supportfornon-Ethereumblockchains .AsEthereumandhislanguageSoliditywerefirstintroducedandwidely
+used, most of the existing approaches are focused only on these technologies. The fact that the vast majority of the
+approachestargetonlyasingleblockchaintechnology(i.e.,Ethereumshowsanimportantgapintheliterature).While
+thesameispartiallytrueforotherareasofsoftwareengineeringresearch(e.g.,Javaisoftenthemosttargetedprogram-
+minglanguagesformanytypesofapproaches),itcanbenoticedthatthetechnologiesbehindSCsaremuchmoredifferent
+amongeachotherthangeneral-purposeprogramminglanguages.Differentblockchainprovidesdifferentfeatures,thus
+enablingpossiblydifferentbugsandvulnerabilities.WhileanapproachdevisedforJavacouldbeadaptedtoabroader
+class of object-oriented programming languages with a limited effort, the same might not be true for approaches that
+targetSCs.Forexample,theBitcoinscriptinglanguageisnotTuring-complete:approachesworkingonEthereum-based
+languagesmaynotbedirectlyadaptedtosuchaprofoundlydifferentlanguage.Therefore,webelievethatfuturestudies
+shouldtrytotargetotherverycommonblockchaintechnologies,suchasBitcoinandHyperledger.
+107
+Referencedatasetsofbugsandvulnerabilities .Mostofthepapersweanalyzeddefinedtheirowndatasetsorthey
+re-usedpreviouslydefinedsmalldatasetsincludingSCswiththespecificbugsandvulnerabilitiestargetedbytheapproach
+they introduced. There is a lack of a comprehensive state-of-art dataset including both buggy and vulnerable SCs that
+canbeusedasauniversalbenchmarkforevaluatingnovelapproaches.Also,itcanbeusefultohaveapublicdatasetof
+vulnerablesmartcontractsreferredtothesecurityvulnerabilitiesreportedintheSWCregistry.Insomecases,methodsfor
+smartcontractsgenerationareused.Forexample,totraintheirapproachbasedonmachinelearning,Momenietal.
+49 built
+adatasetofvulnerablesmartcontractsusingtwostaticanalysisbasedapproaches.Finally,ouranalysishighlightedthat
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 21 ---
+
+PIANTADOSIetal. 485
+Oyente Securify Mythril ZEUS Remix SmartCheck MAIAN ContractFuzzer Slither Reguard Kevm
+0 5 10 15 20 25
+FIGURE 9 Usageofapproachesasbaselinesinotherstudies.Weonlyreporttheonesusedbyatleasttwopapers.
+Oyente 
+Luu et al. (2016)
+He et al. 
+(2019)
+Song et al. 
+(2019)
+ContractFuzzer
+Jiang et al. (2018)
+Gao et al. 
+(2019)
+Shishkin et al. 
+(2019)
+Grishchenko et al.
+(2018)
+Kolluri et al. 
+(2019)
+Ye et al. 
+(2020)
+Ashouri et al. 
+(2020)
+Securify
+Tsankov et al. (2018)
+SmartCheck
+Tikhomirov 
+et al. (2018)
+Mossberg et al. 
+(2019)
+Feist et al. 
+(2019)
+ReGuard
+Liu et al. (2018)
+Wang et al. 
+(2019)
+Nguyen et al. 
+(2019)
+Mythril
+Mueller et al. (2017)
+Fu et al.
+(2019)
+Hildenbrandt et al.
+(2018)
+EVM
+Ma et al. (2019)
+Zhang et al. 
+(2020)
+TeEther
+Krupp et al. (2018)
+MAIAN
+Nikolić et al. (2018)
+ZEUS
+Kalra et al. (2018)
+Grossman et al. 
+(2018)
+Molnar et al. 
+(2019)
+Lahbib et al. 
+(2020)
+Torres et al. 
+(2018)
+Park et al.
+(2018)
+Amani et al.
+(2018)
+Obsidian
+Coblenz et al. (2017)
+Dong et al. 
+(2020)
+Groce et al. 
+(2018)
+Honig et al. 
+(2019)
+Jiao et al. 
+(2020)
+Remix 
+(2018)
+Bhargavan et al.
+(2016)
+MadMax 
+Grech et al. (2018)
+Vandal 
+Brent et al. (2018)
+MPro
+Zhang et al. (2019)
+Azzopardi et al.
+(2018)
+SolAnalyser
+Acka et al. (2020)
+Tian et al. 
+(2019)
+SCompile 
+Chang et al. (2019)
+Devian 
+Chapman 
+et al. (2019)
+Offut et al. 
+(2006)
+SolAudit 
+Liao et al. (2019)
+Sergey et al. 
+(2019)
+Tzeso 
+(2018)
+Blackshear et al.
+(2019)
+Lai et al. 
+(2020)
+Hirai et al.
+ (2017)
+Vultron
+Wang et al. (2018)
+FIGURE 10 Mapofthebaselinesusedfortheevaluationofeachapproachproposedinthepapersweanalyzedinourliteraturereview.
+thereisnouniversallyrecognizedregistryforvulnerabilitiesofSCsyet.TheSWCregistryisanattemptinthisdirection,
+butwefoundthatitdoesnotcoversomeimportantweaknessestargetedbystate-of-the-artapproaches.Atthemoment,
+theinformationaboutweaknessesinSCsisscattered,andfutureworkshouldbeaimedatprovidingaunifiedregistry,
+similartoMITRE’sCWE.14
+Technologicalsupportfortestingsmartcontracts .Sincesmartcontractsarebasedbydesignondistributedsys-
+tems (i.e., blockchains), it is difficult to apply classic testing techniques and methodologies.Testnetsare fully working
+blockchainspubliclyavailableonlyfortestingpurposes.ForEthereum,oneofthemostusedonesis Kovan.108 Usingsuch
+anapproachrequiresset-upanddeployafullyworkingblockchain:theneedtoperformsuchoperationsmayhinderthe
+adoptionoftestingaltogether.UsingmoderncontainerizationtoolssuchasDocker 109 andKubernetescanhelptodeploy
+aminimalworkingexampleofaspecificsmartcontractonlytoruntests.AnexampleistheapproachproposedbyChen
+etal.,86 whichinvolvescontainerstobuildasimulatedblockchainnetworkfortestingpurposes.
+Beyond isolated smart contracts. Some SCs partially or totally rely on external SCs to work properly through
+theoff-chaintransactions.Therefore,somesmartcontractsmayhavepropertiesacrossmultipleinteractingcontracts. 70
+Extendingtestingapproachestothesecontextscanbeanimportantfuturedirectioninthefield.
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 22 ---
+
+486 PIANTADOSIetal.
+7 THREATSTOVALIDITY
+Our SLR may be affected by threats to validity for every single step. Specifically, we describe below the threats regard
+(i) the selection of the primary studies, including the manual evaluation for including/excluding articles, and (ii) the
+classificationframework.
+7.1 Articleselection
+The first threat regards the definition of the search query has a primary role in a SLR. Using a query too narrow may
+excludeinterestingarticlesfromthereview,whileusingaquerytoobroadmayincreasetheburdenofmanuallydiscarding
+agreatnumberoffalsepositives.Toreducetheriskofbothsuchproblems,wedefinedthequeryafterhavinganalyzed
+thefirstsetofvalidarticles.However,itisstillpossiblethatsomerelevantarticlesmighthavenotbeenincludedinthe
+firstsetofprimarystudies.
+Anotherimportantthreatregardsthechoiceofinclusionandexclusioncriteria.Inourworkweintentionallydidnot
+include grey literature, that is, we only considered peer-reviewed articles. While this choice could result in the exclu-
+sion of interesting articles introducing relevant approaches, it allows us to have confidence in the acceptable quality
+of the selected studies. It is worth noting that, since the topic we surveyed is relatively new, we did not exclude short
+papersa-priori.Instead,wealwaysexcludedthepapersthatdidnotprovideanyvalidation(evenaminimalone)toavoid
+completelyuntestedideas.
+7.2 Classificationframework
+Thedefinitionofdimensions,attributesandvaluesofourclassificationframeworkmayhaveanimpactontheresults.
+Forexample,excludingarecurringtypeofapproachmayresultinhidingsomerelevantpieceofinformation.Todefine
+the dimensions and the attributes, we strictly based on the research questions that guided our SLR. To reduce the risk
+ofmissingrelevantvalues,wefirstdefinedaninitialsetofvalues,butwerefinedourclassificationframeworkafterfirst
+labelingtheprimarystudies.Thisallowedustointroducemoredetailedvalues.
+Manuallyreadingandclassifyingthearticlesaccordingtotheclassificationframeworkwedefinedrequiressubjec-
+tivelyinterpretpartsofthearticles.Onlypartoftheinformationwasexplicitlymentionedbytheauthors:forexample,
+someoftheprimarystudiesanalyzeddidnotclearlymentionthebasemethodologyused(e.g.,staticordynamicanaly-
+sis)orthetargetedtechnology(e.g.,theyassumeditbasedonthetargetedprogramminglanguage,orviceversa).Most
+noticeably,someworkdidnotexplicitlymentiontheCWEIDoftheweaknessestargetedbytheapproach(e.g.,theyused
+theirnames).Toreducetheriskofintroducingbiasesduetosubjectiveclassifications,threeoftheauthorsindependently
+classifiedallthearticles.Afourthauthorwasinvolvedwhenconsensuscouldnotbeachieved.
+8 CONCLUSION
+Smartcontractsareanimportantcomponentofsomeblockchains(e.g.,EthereumandBitcoin).Theyallowuserstowrite
+programmaticagreementsamongtwoormorepartiesthatcannotberescinded.SCsmaybeaffectedbybugsandsecurity
+vulnerabilities but, differently from other types of programs, they cannot be fixed and updated later because of their
+natureofagreements.WeconductedaSLRontheapproachesdefinedtodetectfunctionalandsecurity-relatedissuesin
+SCsto(i)understandwhatisthestateoftheartinthisfield,and(ii)tofindpossibleopenproblemsthatfutureresearch
+shouldaddress.Ourreviewprocesswasbasedontheuseofaclassificationframeworkthatallowedustoextractrelevant
+informationfromtheprimarystudiesweselected.
+Firstofall,wefoundthatmostoftheapproachesintheliteraturearebasedon staticanalysis,and,amongthem, formal
+methodsaregenerallypreferred.Whilesuchapproachesgenerallyhavescalabilityissuesthathampertheirusageforlarge
+softwaresystems,theyarewell-suitedforSCs,whicharegenerallysmalland,mostimportantly,needtobecorrectfrom
+thebeginning.Othertechniquesarelesspopular:machinelearning-basedapproachesaregainingpopularity,butfewof
+themareavailable.
+Anotherinterestingfindingisthatmostoftheapproachesfocusonsecurity.Whileacatalogueofpossibleweaknesses
+exists(SWC),weobservedamisalignmentbetweensuchacatalogueandtheliterature.Asubsetofweaknessesistargeted
+byexistingapproaches(mostnotably, reentrancyandintegeroverflowandunderflow ),while8SWCweaknessesarenot
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 23 ---
+
+PIANTADOSIetal. 487
+takenintoaccountbyanyexistingapproach.Moreover,wefound3weaknessestargetedbyexistingapproachesthatdo
+notappearintheSWCcatalogue.
+In terms of targeted technologies, we found a noticeable imbalance in the state of the art: the large majority of the
+approachestarget Ethereum-basedSCs.Also,mostofsuchapproachestargetthemostpopularprogramminglanguage
+forSCsinEthereum,Solidity.However,webelievethatthisisnotamajorissue:agoodamountofapproachesexistfor
+theEVMbytecode,thelow-levellanguageinwhichallthehigh-levellanguagesmustcompiletobeexecuted.Therefore,
+alllanguagescanpotentiallybesupported.
+Finally,weobservedthatonlyhalfofthepapersweanalyzedusingpubliclyavailabledatasetsfortheirexperiments.
+Moreover, only a third of them publicly release at least a prototype tool with their approach to foster the replicability
+oftheexperimentalresults.Wefoundclearevidence(besidestheanecdoticalbeliefs)thatreleasingatoolhasapositive
+effectontheresearchcommunity:mostofthebaselinesusedforassessingtheworthofnewapproachesareconstituted
+publiclyavailableones.Inotherwords,agoodapproachthatisnotavailablemaybehardtoreproduceand,therefore,it
+israrelyusedasabaseline.AclearexampleofthisisOyente,
+72 oneofthefirsttoolsreleasedfordetectingissuesinSCs.
+Suchanapproachwasnotonlylargelyusedasabaseline,butitwasusedasabaseformanyotherapproaches.
+We also identified three principal future directions in this field. Future research should be aimed at (i) defining
+newapproachestargetingSCsforblockchainsdifferentfromEthereum,(ii)buildingareferencedatasetforevaluating
+approachesfordetectingissuesinSCs,and(iii)findingissuesrelatedtotheinteractionamongdifferentSCs.
+AUTHORCONTRIBUTIONS
+Valentina Piantadosi: conceptualization, methodology, data analysis, writing;Giovanni Rosa: conceptualization,
+methodology,dataanalysis,writing; DavidePlacella:datacollection,dataanalysis,writing; SimoneScalabrino:con-
+ceptualization, methodology, writing;Rocco Oliveto: conceptualization, methodology, writing. All authors have read
+andagreedtothepublishedversionofthemanuscript.
+DATAAVAILABILITYSTATEMENT
+Datasharingnotapplicabletothisarticleasnodatasetsweregeneratedoranalyzedduringthecurrentstudy.
+ORCID
+ValentinaPiantadosi https://orcid.org/0000-0003-0666-6121
+REFERENCES
+1. NakamotoS.Bitcoin:apeer-to-peerelectroniccashsystem. DecentralBusRev .2008;1-9.
+2. Falkon S. Tuhe story of the DAO - Its history and consequences.https://medium.com/swlh/the-story-of-the-dao-its-history-and-
+consequences-71e6a8a551ee
+3. VaccaA,DiSorboA,VisaggioCA,CanforaG.Asystematicliteraturereviewofblockchainandsmartcontractdevelopment:techniques,
+tools,andopenchallenges. JSystSoftw .2021;174:110891.doi: 10.1016/j.jss.2020.110891
+4. LiuJ,LiuZ.Asurveyonsecurityverificationofblockchainsmartcontracts. IEEEAccess.2019;7:77894-77904.
+5. Everledger. https://everledger.io/
+6. Ripple. https://ripple.com/
+7. AlharbyM,VanMoorselA.Blockchain-basedsmartcontracts:asystematicmappingstudy.arXivpreprintarXiv:1710.06372,2017.
+8. ButerinV. Onpublicandprivateblockchains. Ethereumblog7.1;(2015). https://blog.ethereum.org/2015/08/07/on-public-and-private-
+blockchains2015
+9. SzaboN.Formalizingandsecuringrelationshipsonpublicnetworks.FirstMonday,1997.
+10. LewisA.Agentleintroductiontosmartcontracts.https://bitsonblocksnet/2016/02/01/a-gentle-introduction-to-smart-contracts2016.
+11. ButerinV.Anext-generationsmartcontractanddecentralizedapplicationplatform.whitepaper;Vol.3,2014;37.
+12. WoodG.Ethereum:asecuredecentralisedgeneralisedtransactionledger. EthereumProjectYellowPaper .2014;151(2014):1-32.
+13. NXT. https://www.jelurida.com/nxt
+14. CWERegistry. https://cwe.mitre.org/
+15. SWCRegistry. https://cwe.mitre.org/
+16. KeeleS.Guidelinesforperformingsystematicliteraturereviewsinsoftwareengineering.Technicalreport,Ver.2.3EBSE;2007. https://
+cdn.elsevier.com/promis_misc/525444systematicreviewsguide.pdf
+17. CasinoF,DasaklisTK,PatsakisC.Asystematicliteraturereviewofblockchain-basedapplications:currentstatus,classificationandopen
+issues.TelematicsInform.2019;36:55-81.
+18. Conoscenti M, Vetro A, De Martin JC. Blockchain for the Internet of Things: a systematic literature review. Proceedings of the 2016
+IEEE/ACS13thInternationalConferenceofComputerSystemsandApplications(AICCSA);2016:1-6.
+19. ShenC,Pena-MoraF.Blockchainforcities—Asystematicliteraturereview. IEEEAccess.2018;6:76787-76819.
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 24 ---
+
+488 PIANTADOSIetal.
+20. ChenH,PendletonM,NjillaL,XuS.Asurveyonethereumsystemssecurity:vulnerabilities,attacks,anddefenses. ACMComputSurv
+(CSUR).2020;53(3):1-43.
+21. DiAngeloM,SalzerG.AsurveyoftoolsforanalyzingEthereumsmartcontracts.Proceedingsofthe2019IEEEInternationalConference
+onDecentralizedApplicationsandInfrastructures(DAPPCON);2019:69-78.
+22. FengX,WangQ,ZhuX,WenS.Bugsearchinginsmartcontract.arXivpreprintarXiv:1905.00799,2019.
+23. Murray Y, Anisi DA. Survey of formal verification methods for smart contracts on blockchain. Proceedings of the 2019 10th IFIP
+InternationalConferenceonNewTechnologies,MobilityandSecurity(NTMS);2019:1-6.
+24. XuJ,DangF,DingX,ZhouM.Asurveyonvulnerabilitydetectiontoolsofsmartcontractbytecode.Proceedingsofthe2020IEEE3rd
+InternationalConferenceonInformationSystemsandComputerAidedEducation(ICISCAE);2020:94-98.
+25. Alharby M, Aldweesh A, van Moorsel A. Blockchain-based smart contracts: a systematic mapping study of academic research.
+Proceedingsofthe2018InternationalConferenceonCloudComputing,BigDataandBlockchain(ICCBB);2018:1-6.
+26. Yu W, Luo K, Ding Y, You G, Hu K. A parallel smart contract model. Proceedings of the 2018 International Conference on Machine
+LearningandMachineIntelligence;2018:72-77.
+27. ACMDigitalLibrary. https://dl.acm.org
+28. IEEEeXplore. https://ieeexplore.ieee.org/Xplore/home.jsp
+29. ScienceDirect. https://www.sciencedirect.com
+30. SpringerLink. https://link.springer.com
+31. WichmannBA,CanningA,ClutterbuckD,WinsborrowL,WardN,MarshDWR.Industrialperspectiveonstaticanalysis. SoftwEngJ .
+1995;10(2):69-75.
+32. GerhartS,CraigenD,RalstonT.Observationsonindustrialpracticeusingformalmethods.Proceedingsofthe199315thInternational
+ConferenceonSoftwareEngineering;1993:24-33.
+33. KingJC.Anewapproachtoprogramtesting. ACMSIGPLANNot .1975;10(6):228-233.
+34. Boxler D,Walcott KR. Static taint analysis tools to detect information flows. Proceedings ofthe International Conference onSoftware
+EngineeringResearchandPractice(SERP);2018:46-52.
+35. BallT.Theconceptofdynamicanalysis. SoftwEngESEC/FSE’99.1999;24(6):216-234.
+36. MyersGJ,SandlerC,BadgettT.Theartofsoftwaretesting.JohnWiley&Sons,2011.
+37. GallagherT,LandauerL,JeffriesB. Huntingsecuritybugs .MicrosoftPress;2006.
+38. MitchellTM.Doesmachinelearningreallywork? AIMag.1997;18(3):11-11.
+39. LiuH,LiuC,ZhaoW,JiangY,SunJ.S-gram:towardssemantic-awaresecurityauditingforethereumsmartcontracts.Proceedingsof
+the201833rdIEEE/ACMInternationalConferenceonAutomatedSoftwareEngineering(ASE);2018:814-819.
+40. Tsankov P, Dan A, Drachsler-Cohen D, Gervais A, Buenzli F, Vechev M. Securify: practical security analysis of smart contracts.
+Proceedingsofthe2018ACMSIGSACConferenceonComputerandCommunicationsSecurity;2018:67-82.
+41. MossbergM,ManzanoF,HennenfentE,etal.Manticore:auser-friendlysymbolicexecutionframeworkforbinariesandsmartcontracts.
+Proceedingsofthe201934thIEEE/ACMInternationalConferenceonAutomatedSoftwareEngineering(ASE);2019:1186-1189.
+42. Gao J, Liu H, Liu C, Li Q, Guan Z, Chen Z. Easyflow: keep ethereum away from overflow. Proceedings of the 2019 IEEE/ACM 41st
+InternationalConferenceonSoftwareEngineering:CompanionProceedings(ICSE-Companion);2019:23-26.
+43. LaiE,LuoW.Staticanalysisofintegeroverflowofsmartcontractsinethereum.Proceedingsofthe20204thInternationalConference
+onCryptography,SecurityandPrivacy;2020:110-115.
+44. GrechN,KongM,JurisevicA,BrentL,ScholzB,SmaragdakisY.Madmax:survivingout-of-gasconditionsinethereumsmartcontracts.
+ProcACMProgramLang .2018;2:1-27.
+45. LiuC,LiuH,CaoZ,ChenZ,ChenB,RoscoeB.Reguard:findingreentrancybugsinsmartcontracts.Proceedingsofthe2018IEEE/ACM
+40thInternationalConferenceonSoftwareEngineering:Companion(ICSE-Companion);2018:65-68.
+46. ZhangQ,WangY,LiJ,MaS.EthPloit:fromfuzzingtoefficientexploitgenerationagainstsmartcontracts.Proceedingsofthe2020IEEE
+27thInternationalConferenceonSoftwareAnalysis,EvolutionandReengineering(SANER);2020:116-126.
+47. ChenT,LiX,WangY,etal.Anadaptivegascostmechanismforethereumtodefendagainstunder-priceddosattacks.Proceedingsof
+theInternationalConferenceonInformationSecurityPracticeandExperience;2017:3-24.
+48. Nguyen QB, Nguyen AQ, Nguyen VH, Nguyen-Le T, Nguyen-An K. Detect abnormal behaviours in ethereum smart contracts using
+attackvectors.ProceedingsoftheInternationalConferenceonFutureDataandSecurityEngineering;2019:485-505.
+49. MomeniP,WangY,SamaviR.Machinelearningmodelforsmartcontractssecurityanalysis.Proceedingsofthe201917thInternational
+ConferenceonPrivacy,SecurityandTrust(PST);2019:1-6.
+50. Chapman P, Xu D, Deng L, Xiong Y. Deviant: a mutation testing tool for solidity smart contracts. Proceedings of the 2019 IEEE
+InternationalConferenceonBlockchain(Blockchain);2019:319-324.
+51. LiZ,WuH,XuJ,WangX,ZhangL,ChenZ.MuSC:atoolformutationtestingofethereumsmartcontract.Proceedingsofthe201934th
+IEEE/ACMInternationalConferenceonAutomatedSoftwareEngineering(ASE);2019:1198-1201.
+52. Wang Z, Dai W, Choo KKR, Jin H, Zou D. FSFC: an input filter-based secure framework for smart contract.J Netw Comput Appl.
+2020;154:102530.
+53. WangH,LiY,LinSW,MaL,LiuY.Vultron:catchingvulnerablesmartcontractsonceandforall.Proceedingsofthe2019IEEE/ACM
+41stInternationalConferenceonSoftwareEngineering:NewIdeasandEmergingResults(ICSE-NIER);2019:1-4.
+54. HeJ,Balunovi ́cM,AmbroladzeN,TsankovP,VechevM.Learningtofuzzfromsymbolicexecutionwithapplicationtosmartcontracts.
+Proceedingsofthe2019ACMSIGSACConferenceonComputerandCommunicationsSecurity;2019:531-548.
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 25 ---
+
+PIANTADOSIetal. 489
+55. Sergey I, Nagaraj V, Johannsen J, Kumar A, Trunov A, Hao KCG. Safer smart contract programming with Scilla.Proc ACM Program
+Lang.2019;3:1-30.
+56. HiraiY. Defining theethereum virtual machinefor interactive theorem provers. International Conference onFinancial Cryptography
+andDataSecurity;2017:520-535.
+57. HildenbrandtE,SaxenaM,RodriguesN,etal.Kevm:acompleteformalsemanticsoftheethereumvirtualmachine.Proceedingsofthe
+2018IEEE31stComputerSecurityFoundationsSymposium(CSF);2018:204-217.
+58. AmaniS,BégelM,BortinM,StaplesM.TowardsverifyingethereumsmartcontractbytecodeinIsabelle/HOL.Proceedingsofthe7th
+ACMSIGPLANInternationalConferenceonCertifiedProgramsandProofs;2018:66-77.
+59. KolluriA,NikolicI,SergeyI,HoborA,SaxenaP.Exploitingthelawsoforderinsmartcontracts.Proceedingsofthe28thACMSIGSOFT
+InternationalSymposiumonSoftwareTestingandAnalysis;2019:363-373.
+60. ExternalContractReferencing. https://git.io/Jt44o
+61. Park D, Zhang Y, Saxena M, Daian P, Rosu G. A formal verification tool for Ethereum VM bytecode. Proceedings of the 2018 26th
+ACM Joint Meeting on European Software Engineering Conference and Symposium on the Foundations of Software Engineering;
+2018:912-915.
+62. DenialofService. https://www.dasp.co/#item-5
+63. Ashouri M. Etherolic: a practical security analyzer for smart contracts. Proceedings of the 35th Annual ACM Symposium on Applied
+Computing;2020:353-356.
+64. Liao JW, Tsai TT, He CK, Tien CW. Soliaudit: smart contract vulnerability assessment based on machine learning and fuzz testing.
+Proceedingsofthe20196thInternationalConferenceonInternetofThings:Systems,ManagementandSecurity(IOTSMS);2019:458-465.
+65. ShortAddressAttack. https://www.dasp.co/#item-9
+66. HonigJJ,EvertsMH,HuismanM.Practicalmutationtestingforsmartcontracts.In:CristinaP-S,GuillermoN-A,AlexB,JoaquinG-J,
+eds.DataPrivacyManagement,CryptocurrenciesandBlockchainTechnology .Cham:Springer;2019:289-303.
+67. KalraS,GoelS,DhawanM,SharmaS.ZEUS:analyzingsafetyofsmartcontracts.25thAnnualNetworkandDistributedSystemSecurity
+Symposium,NDSS2018,SanDiego,California,USA,February18-21,TheInternetSociety; 2018:1-12.
+68. NikolícI,KolluriA,SergeyI,SaxenaP,HoborA.Findingthegreedy,prodigal,andsuicidalcontractsatscale;2018:653-663.
+69. KruppJ,RossowC.teether:gnawingatethereumtoautomaticallyexploitsmartcontracts.Proceedingsofthe27th {USENIX}Security
+Symposium({USENIX}Security18);2018:1317-1333.
+70. AzzopardiS,EllulJ,PaceGJ.Monitoringsmartcontracts:contractlarvaandopenchallengesbeyond.ProceedingsoftheInternational
+ConferenceonRuntimeVerification;2018:113-137.
+71. AkcaS,RajanA,PengC.SolAnalyser:aframeworkforanalysingandtestingsmartcontracts.Proceedingsofthe201926thAsia-Pacific
+SoftwareEngineeringConference(APSEC);2019:482-489.
+72. LuuL,ChuDH,OlickelH,SaxenaP,HoborA.Makingsmartcontractssmarter.Proceedingsofthe2016ACMSIGSACConferenceon
+ComputerandCommunicationsSecurity;2016:254-269.
+73. TikhomirovS,VoskresenskayaE,IvanitskiyI,TakhavievR,MarchenkoE,AlexandrovY.Smartcheck:staticanalysisofethereumsmart
+contracts.Proceedingsofthe1stInternationalWorkshoponEmergingTrendsinSoftwareEngineeringforBlockchain;2018:9-16.
+74. TorresCF,SchütteJ,StateR.Osiris:huntingforintegerbugsinethereumsmartcontracts.Proceedingsofthe34thAnnualComputer
+SecurityApplicationsConference;2018:664-676.
+75. ZupanN,KasinathanP,CuellarJ,SauerM.Securesmartcontractgenerationbasedonpetrinets. BlockchainTechnolInd .2020;40:73-98.
+76. WangY,LahiriSK,ChenS,etal.Formalverificationofworkflowpoliciesforsmartcontractsinazureblockchain.Proceedingsofthe
+WorkingConferenceonVerifiedSoftware:Theories,Tools,andExperiments;2019:87-106.
+77. GrossmanS,AbrahamI,Golan-GuetaG,etal.Onlinedetectionofeffectivelycallbackfreeobjectswithapplicationstosmartcontracts.
+ProcACMProgramLang .2017;2:1-28.
+78. Zakrzewski J. Towards verification of Ethereum smart contracts: a formalization of core of solidity. Proceedings of the Working
+ConferenceonVerifiedSoftware:Theories,Tools,andExperiments;2018:229-247.
+79. BaiX,ChengZ,DuanZ,HuK.Formalmodelingandverificationofsmartcontracts.Proceedingsofthe20187thInternationalConference
+onSoftwareandComputerApplications;2018:322-326.
+80. MaF,FuY,RenM,etal.EVM*:fromofflinedetectiontoonlinereinforcementforEthereumvirtualmachine.Proceedingsofthe2019
+IEEE26thInternationalConferenceonSoftwareAnalysis,EvolutionandReengineering(SANER);2019:554-558.
+81. ZhangY,MaS,LiJ,LiK,NepalS,GuD.SMARTSHIELD:automaticsmartcontractprotectionmadeeasy.Proceedingsofthe2020IEEE
+27thInternationalConferenceonSoftwareAnalysis,EvolutionandReengineering(SANER);2020:23-34.
+82. Albert E, Correas J, Gordillo P, Román-Díez G. Rubio A. SAFEVM: a safety verifier for Ethereum smart contracts. Proceedings of the
+28thACMSIGSOFTInternationalSymposiumonSoftwareTestingandAnalysis;2019:386-389.
+83. ChatterjeeK,GoharshadyAK,GoharshadyEK.Thetreewidthofsmartcontracts.Proceedingsofthe34thACM/SIGAPPSymposiumon
+AppliedComputing;2019:400-408.
+84. JiaoJ,LinSW,SunJ.Ageneralizedformalsemanticframeworkforsmartcontracts. FASE.2020;20:75-96.
+85. KlompR,BraccialiA.OnsymbolicverificationofBitcoin’sscriptlanguage.In:JoaquinG-A,JordiH-J,GiovanniL,RubenR,eds. Data
+PrivacyManagement,CryptocurrenciesandBlockchainTechnology .Cham:Springer;2018:38-56.
+86. ChenC,QiZ,LiuY,LeiK. UsingVirtualizationforBlockchainTesting .Cham:Springer;2018:289-299.
+87. Bigi G, Bracciali A, Meacci G, Tuosto E. Validation of decentralised smart contracts through game theory and formal methods. In:
+ChiaraB,GianluigiF,CorradoP,eds. ProgrammingLanguageswithApplicationstoBiologyandSecurity .Cham:Springer;2015:142-161.
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 26 ---
+
+490 PIANTADOSIetal.
+88. Bamboo:alanguageformorphingsmartcontracts. https://github.com/CornellBlockchain/bamboo
+89. BhargavanK,Delignat-LavaudA,FournetC,etal.Formalverificationofsmartcontracts.Proceedingsofthe2016ACMWorkshopon
+ProgrammingLanguagesandAnalysisforSecurity;2016:91-96.
+90. ChangJ,GaoB,XiaoH,SunJ,CaiY,YangZ.sCompile:Criticalpathidentificationandanalysisforsmartcontracts.Proceedingsofthe
+InternationalConferenceonFormalEngineeringMethods;2019:286-304.
+91. DongC,LiY,TanL.Anewapproachtopreventreentrantattackinsoliditysmartcontracts.ProceedingsoftheCCFChinaBlockchain
+Conference;2019:83-103.
+92. El-DosukyMA,EladlGH.DOORchain:deepontology-basedoperationresearchtodetectmalicioussmartcontracts.Proceedingsofthe
+WorldConferenceonInformationSystemsandTechnologies;2019:538-545.
+93. FeistJ,GriecoG,GroceA.Slither:astaticanalysisframeworkforsmartcontracts.Proceedingsofthe2019IEEE/ACM2ndInternational
+WorkshoponEmergingTrendsinSoftwareEngineeringforBlockchain(WETSEB);2019:8-15.
+94. FuM,WuL,HongZ,ZhuF,SunH,FengW.Acritical-path-coverage-basedvulnerabilitydetectionmethodforsmartcontracts. IEEE
+Access.2019;7:147327-147344.
+95. Jiang B,Liu Y, ChanW.Contractfuzzer: fuzzingsmart contracts for vulnerability detection. Proceedings of the 2018 33rdIEEE/ACM
+InternationalConferenceonAutomatedSoftwareEngineering(ASE);2018:259-269.
+96. Lahbib A, Wakrime AA, Laouiti A, Toumi K, Martin S. An event-B based approach for formal modelling and verification
+of smart contracts. Proceedings of the International Conference on Advanced Information Networking and Applications; 2020:
+1303-1318.
+97. Medeiros H, Vilain P, Mylopoulos J, Jacobsen HA. SolUnit: a framework for reducing execution time of smart contract unit tests.
+Proceedingsofthe29thAnnualInternationalConferenceonComputerScienceandSoftwareEngineering;2019:264-273.
+98. PengC,AkcaS,RajanA.SIF:aframeworkforsoliditycontractinstrumentationandanalysis.Proceedingsofthe201926thAsia-Pacific
+SoftwareEngineeringConference(APSEC);2019:466-473.
+99. ShishkinE.Debuggingsmartcontract’sbusinesslogicusingsymbolicmodelchecking. ProgramComputSoftw .2019;45(8):590-599.
+100. Song J, He H, Lv Z, Su C, Xu G, Wang W. An efficient vulnerability detection model for Ethereum smart contracts. International
+ConferenceonNetworkandSystemSecurity;2019:433-442.
+101. TianZ.Smartcontractdefectdetectionbasedonparallelsymbolicexecution.Proceedingsofthe20193rdInternationalConferenceon
+Circuits,SystemandSimulation(ICCSS);2019:127-132.
+102. Wang S, Zhang C, Su Z. Detecting nondeterministic payment bugs in Ethereum smart contracts.Proc ACM Program Lang. 2019;
+3:1-29.
+103. YeJ,MaM,PengT,XueY.Asoftwareanalysisbasedvulnerabilitydetectionsystemforsmartcontracts.In:StanJ,AnetaP-M,LechM,
+eds.IntegratingResearchandPracticeinSoftwareEngineering .Cham:Springer;2020:69-81.
+104. ZhangW,BanescuS,PasosL,StewartS,GaneshV.MPro:combiningstaticandsymbolicanalysisforscalabletestingofsmartcontract.
+Proceedingsofthe2019IEEE30thInternationalSymposiumonSoftwareReliabilityEngineering(ISSRE);2019:456-462.
+105. TsankovP.Securityanalysisofsmartcontractsindatalog.ProceedingsoftheInternationalSymposiumonLeveragingApplicationsof
+FormalMethods;2018:316-322.
+106. XuG,GuoB,SuC,etal.AmIeclipsed?AsmartdetectorofeclipseattacksforEthereum. ComputSecur.2020;88:101604.
+107. HyperledgerFoundation. https://www.hyperledger.org
+108. Kubern. https://kovan-testnet.github.io/website/
+109. Docker. https://www.docker.com
+110. Alt L, Reitwießner C. Smt-based verification of solidity smart contracts. Proceedings of the International Symposium on Leveraging
+ApplicationsofFormalMethods;2018:376-388.
+111. GaoJ,LiuH,LiY,etal.Towardsautomatedtestingofblockchain-baseddecentralizedapplications.Proceedingsofthe2019IEEE/ACM
+27thInternationalConferenceonProgramComprehension(ICPC);2019:294-299.
+112. GaoJ.Guidedautomated testingofblockchain-based decentralizedapplications. Proceedingsofthe41stInternational Conferenceon
+SoftwareEngineering:CompanionProceedings;2019:138-140.doi: 10.1109/ICSE&hyphen;Companion.2019.00059
+113. GrishchenkoI,MaffeiM,SchneidewindC.AsemanticframeworkforthesecurityanalysisofEthereumsmartcontracts.Proceedingsof
+theInternationalConferenceonPrinciplesofSecurityandTrust;2018:243-269.
+114. KasampalisT,GuthD,MooreB,etal.IELE:arigorouslydesignedlanguageandtoolecosystemfortheblockchain.Proceedingsofthe
+InternationalSymposiumonFormalMethods;2019:593-610.
+AUTHORBIOGRAPHIES
+Valentina Piantadosiwas born in Isernia (Italy) on November 1, 1993. She received (magna
+cumlaude)aMaster’sDegreeinSoftwareSystemSecurityfromtheUniversityofMolise(Italy)
+in 2018 defending a thesis on Software Reliability and Testing, advised by Prof. Rocco Oliveto.
+She received a Bachelor’s Degree in Computer Science from the University of Molise in 2016
+defending a thesis on Software Refactoring, advised by Prof. Rocco Oliveto. She is currently a
+Ph.D.Student.attheDepartmentofBiosciencesandTerritoryofUniversityofMolise,advisedby
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 27 ---
+
+PIANTADOSIetal. 491
+Prof.RoccoOliveto.Herresearchinterestsincludevulnerabilitydetection,testing,andmachine
+learning.
+Giovanni Rosareceived the bachelor’s degree in Computer Science from the University of
+Molise, defending a thesis entitled “Are Developers Good in Code Review?” advised by Prof.
+Rocco Oliveto and co-advised by Prof. Jens Krinke, from the University College of London.
+Afterwards, he received the master’s degree in Software Systems Security also from the Uni-
+versity of Molise defending a thesis entitled “Evaluating SZZ Implementations Through a
+Developer-informed Oracle” advised by Prof. Rocco Oliveto and co-advised by Prof. Gabriele
+Bavota,fromtheUniversitàdellaSvizzeraItalianaandDr.SimoneScalabrino,fromtheUniver-
+sityofMolise.Duringthemaster’sdegree,healsoobtainedascholarshiptoworkonaresearchprojectaboutmachine
+learningtechniquesfortheautomaticanalysisofbiomedicaldata.
+DavidePlacella wasborninIsernia(Italy)onMay15,1995.HereceivedaMaster’sDegreewith
+magnacumlaudeinSoftwareSystemSecurityfromtheUniversityofMolise(Italy)in2020writ-
+ingathesisinSoftwareReliabilityandTesting,advisedbyProf.RoccoOliveto.Healsoreceiveda
+Bachelor’sdegreeinComputerSciencefromtheUniversityofMolisein2018writingathesisin
+Numericalcalculation,advisedbyProf.GiovanniCapobianco.Currently,heisaCyberSecurity
+ConsultantatAvanadeItaly.Hiscurrentworkincludevulnerabilitydetection,dataprotection,
+datagovernance,riskmanagement,identityprotection,IAM,andGDPRcompliance.
+SimoneScalabrino isaResearchFellowattheUniversityofMolise,Italy.Hehasreceivedhis
+MS degreefrom theUniversity ofSalerno,and hisPh.D.degreefrom the UniversityofMolise,
+defendingathesisonautomaticallyassessingandimprovingsourcecodereadabilityandunder-
+standability. His main research interests include code quality, software testing, and empirical
+software engineering. He has received three ACM SIGSOFT Distinguished Paper Awards at
+ICPC2016,ASE2017,andMSR2019.Heisco-founderandCSOofdatasound,aspin-offofthe
+UniversityofMolise.Moreinformationavailableat: https://dibt.unimol.it/sscalabrino/.
+RoccoOliveto isaFullProfessorattheUniversityofMolise(Italy).HeistheRector’sDelegate
+forplacement,internshipandtechnologytransfer.SinceOctober2020heistheDeputyDirector
+of the Department of Biosciencesand Territory. He is the founder of the Software Engineering
+andKnowledgeEngineering(STAKE)LaboftheUniversityofMolise.Prof.Olivetoisco-author
+ofover150papersontopicsrelatedtosoftwaretraceability,softwaremaintenanceandevolution,
+and empirical software engineering. In 2018 he was second in the world, in the consolidator
+category,inaneight-yearbibliometricstudy(2010–2017),conductedtoidentifythe20bestearly
+stages,consolidatorandexperiencedsoftwareengineeringresearchers.Hehasreceivedseveralawardsforhisresearch
+activity, including 5 ACM SIGSOFT Distinguished Paper Award and 2 Most Influential Paper Award. Prof. Oliveto
+participated in the organization and was a member of the program committee of several international conferences
+in the field of software engineering. Since 2018 he has been CEO of Datasound srl, a spin-off of the University of
+Molisethatwascreatedtoconceive,designanddevelopinnovativerecommendationsystemstobeappliedindifferent
+contexts.
+Howtocitethisarticle: PiantadosiV,RosaG,PlacellaD,ScalabrinoS,OlivetoR.Detectingfunctionaland
+security-relatedissuesinsmartcontracts:Asystematicliteraturereview. SoftwPractExper .2023;53(2):465-495.
+doi:10.1002/spe.3156
+APPENDIXA.COMPLETECATEGORIZATION
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 28 ---
+
+492 PIANTADOSIetal.
+TABLE A1 Articlecharacterization
+Reproducibility Targetedtechnologies Approaches
+Publicdataset Publictoolorframework Blockchain Programminglanguages Multilanguage Methodology Mixed Issues
+Functional Security
+Study
+Yes
+No
+Yes
+No
+Ethereum
+BitCoin
+Others
+Solidity
+EVMbytecode
+Vyper
+YUL
+YUL+
+BitCoinscripting
+language
+Others
+Yes
+No
+Dynamic
+analysis
+Testcase
+generation
+Fuzzingtesting
+Others
+Machinelearning
+Staticanalysis
+Formalmethods
+Symbolic
+execution
+Taintanalysis
+Yes
+No
+Accesscontrol
+Availability
+Confidentiality
+Integrity
+Interaction
+betweenSCs
+Non-repudiation
+Other
+Akcaetal. 71 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Albertetal. 82 ✓✓ ✓✓ ✓ ✓ ✓ ✓ ✓
+Altetal. 110 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓ ✓
+Amanietal. 58 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Ashourietal. 63 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓ ✓ ✓
+Azzopardietal. 70 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+Baietal. 79 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Bhargavanetal. 89 ✓✓ ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Bigietal. 87 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Changetal. 90 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+Chapmanetal. 50 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Chatterjeeetal. 83 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Chenetal. 86 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Chenetal. 47 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Dongetal. 91 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+El-Dosukyetal. 92 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Feistetal. 93 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Fuetal. 94 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Gaoetal. 111 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Gaoetal. 42 ✓✓ ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Gao112 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Grechetal. 44 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Grishchenckoetal. 113 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Grossmanetal. 77 ✓✓ ✓✓ ✓ ✓ ✓ ✓ ✓
+Heetal. 54 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Hildenbrandtetal. 57 ✓✓ ✓✓ ✓ ✓ ✓ ✓ ✓
+Hiraietal. 56 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Honigetal. 66 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+Jiangetal. 95 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Jiaoetal. 84 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Kalraetal. 67 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓ ✓ ✓
+Kasampalisetal. 114 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Klompetal. 85 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Kollurietal. 59 ✓✓ ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+Kruppetal. 69 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Lahbibetal. 96 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+Laietal. 43 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓
+Lietal. 51 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+Liaoetal. 64 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓ ✓ ✓
+Liuetal. 45 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Liuetal. 39 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Luuetal. 72 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Maetal. 80 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Medeirosetal. 97 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+Momenietal. 49 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓ ✓ ✓
+Mossbergetal. 41 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+Nguyenetal. 48 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓ ✓ ✓
+Nikolicetal. 68 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Parketal. 61 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓
+Pengetal. 98 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Sergeyetal. 55 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Shishkinetal. 99 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+Songetal. 100 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓ ✓ ✓
+Tianetal. 101 ✓✓ ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Tikhomirovetal. 73 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Torresetal. 74 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Tsankovetal. 40 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓ ✓
+Wangetal. 102 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Wangetal. 76 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Wangetal. 53 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Wangetal. 52 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓✓ ✓ ✓
+Yeetal. 103 ✓✓ ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Zakrzewskietal. 78 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Zhangetal. 46 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Zhangetal. 104 ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Zhangetal. 81 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓ ✓
+Zupanetal. 75 ✓✓ ✓ ✓ ✓ ✓ ✓ ✓
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 29 ---
+
+PIANTADOSIetal. 493
+APPENDIXB.SWCCATALOGOFVULNERABILITIESFORSMARTCONTRACTS
+TABLE B1 Securityvulnerabilitiesinsmartcontracts(firstpart)
+Scope
+SWC-ID Name Summary
+Accesscontrol
+Availability
+Confidentiality
+Integrity
+InteractionbetweenSCs
+Non-repudiation
+Other
+SWC-100 Functiondefaultvisibility. Functionaresettopublicbydefault.Ifadeveloperdoesnotchangeits
+visibility,theattackercanmakeunauthorizedchanges.
+✓
+SWC-101 Integeroverflowandunderflow. Anarithmeticoperationgeneratesanoutputthatisoutoftherangeof
+therepresentablenumber(bothfortheupperlimitandforthelower
+limit).
+SWC-102 Outdatedcompilerversion. Thecompilerversionistooold. ✓
+SWC-103 Floatingpragma. Contractsaredistributedwithadifferentcompilerversionand
+differentflagsofthosetested.
+✓
+SWC-104 Uncheckedcallreturnvalue. Thecallreturnvalueisnotcheckedandtheexecutionwillcontinue
+alsoafteranexception.Ifthecallfailsaccidentallyorformalicious
+actions,thiscanreturnanunexpectedbehavior.
+✓✓
+SWC-105 UnprotectedEtherwithdrawal. Formissingaccesscontrols,maliciouspartiescantakesomeorall
+Etherfromthecontractaccount.
+✓
+SWC-106 UnprotectedSELFDESTRUCT
+instruction.
+Formissingaccesscontrols,maliciouspartiescantriggerthe
+self-destructionofthecontract.
+✓
+SWC-107 Reentrancy. Amaliciouscontractcallsbackintothecallingcontractduringanother
+invocationofthefunction,causingdifferentinvocationsofthe
+function.
+✓
+SWC-108 Statevariabledefaultvisibility. Thevisibilitylabelcanallowerroneousassumptionsonwhocan
+accesstothevariable.
+✓
+SWC-109 Uninitializedstoragepointer. Uninitializedlocalstoragevariablesarelinkedtounexpectedstorage
+locationsinthecontract.
+✓ ✓ ✓
+SWC-110 Assertviolation. The assert()functionisusedtoassertinvariants,butthiscanbe
+violatedifinthecontractthereisabugthattakesinainvalidstateor
+theassertionisnotcorrect.
+✓
+SWC-111 Useofdeprecatedsolidity
+functions.
+Theuseofdeprecatedfunctionsandoperatorscanreducethecode
+quality.
+✓
+SWC-112 Delegatecalltountrustedcallee. Delegatecallisamessagecallbutthecodeatthetargetaddressis
+executedinthecontextofthecallingcontract.Thetargetaddress
+couldbenottrusted.
+✓✓✓
+SWC-113 DoSwithfailedcall. Ifanexternalcallfails,thecontractcanbeverifiedaDoScondition. ✓ ✓ ✓
+SWC-114 Transactionorderdependence. Thisvulnerabilityisalsocalledracecondition.Aracecondition
+vulnerabilityisoccurredwhencodeisdependentbytheorderofthe
+transactionssubmittedtoit.
+✓✓✓
+SWC-115 Authorizationthrough
+tx.origin.
+Theglobalvariable tx.originisassociatedtotheaddressofwho
+sentthetransaction.Iftheauthorizedaccountcallamalicious
+contract,acontractcouldbecomevulnerable.Consequently,acallto
+thevulnerablecontractmightseemcorrectbecauseithasbeen
+performedfromanauthorizedsender.
+✓
+SWC-116 Blockvaluesasaproxyfortime. Theaccesstotimevaluescanbeunsafe(i.e., block.timestampand
+block.number).Forexample,regardsto block.timestamp,
+maliciousminerscanchangetimestampsintheblocks.
+✓✓✓
+SWC-117 Signaturemalleability. Signaturecanbevalidalsoafterthealteration.Thechangecanbelight
+becauseamalicioususercanaltersomevalues.
+✓ ✓ ✓
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 30 ---
+
+494 PIANTADOSIetal.
+TABLE B2 Securityvulnerabilitiesinsmartcontracts(secondpart)
+Scope
+SWC-ID Name Summary
+Accesscontrol
+Availability
+Confidentiality
+Integrity
+Interactionbetween
+SCs
+Non-repudiation
+Other
+SWC-118 Incorrectconstructor
+name.
+Theconstructornamecancausesecurityissuesifthisdoesnot
+correspondtothecontractname.
+✓✓✓
+SWC-119 Shadowingstate
+variables.
+Thisvulnerabilityisverifiediftherearemultipledefinitionsonthe
+contractandfunctionlevel.
+✓
+SWC-120 Weaksourcesof
+randomnessfrom
+CA.
+AweaksourceofrandomnessisverydangerousinEthereumbecause
+theminercanextractmanyblocksinashorttime.
+✓✓ ✓
+SWC-121 Missingprotection
+againstSRA.
+Forhavingamajorusabilityorforsavinggascost,itneedstoverify
+thesignatureinsmartcontractsandtohaveasecure
+implementationagainstSignatureReplayAttacks.Anattacker
+couldobtainthemessagehashcontainedinthecontract,which
+doesnotstoreallprocessedmessagehashes.
+✓ ✓ ✓
+SWC-122 Lackofproper
+signature
+verification.
+Insmartcontractsystems,userscansignoff-chainmessagesbecause
+thesesystemscanretrievetheauthenticityofsignedmessages
+beforeoftheprocessing.Bytheway,thesesystemscannotdirectly
+interactwithsmartcontracts,butsomeofthemcanassumethe
+validityofasignedmessagecausingavulnerability.
+✓✓
+SWC-123 Requirementviolation. Therequire()constructisusedtovalidateexternalinputsofa
+function.Externalinputscanbeprovidedbycallersandcanbe
+returnedbycallees.Thefirstcaseiscalled preconditionviolations
+andthisisverifiedwheninthecontractthereisabugthatreturns
+anexternalinputorwhentherequisiteconditionistoostrong.
+✓
+SWC-124 Writetoarbitrary
+storagelocation.
+Thesmartcontracthavetoallowthewritingonlytoauthorizedusers
+insensitivestoragelocations.Ifamalicioususercanwriteinthese
+location,thentheauthorizationcanbebypassed.
+✓✓✓✓ ✓
+SWC-125 Incorrectinheritance
+order.
+Giventhemultipleinheritance,soliditycanhaveadiamondproblem:
+thebasecontractsdefinethesamefunctionandthechildcontract
+donotknowwhathavetocall.Forhavinganormalbehavior,base
+contractsshouldhavedifferentpriorities.
+✓
+SWC-126 Insufficientgas
+griefing.
+Thistypeofattackareperformedoncontractsthattakedatatouseit
+inasub-callonanothercontract.Thesub-callfails,butthe
+executioncouldbecontinue.IfwehaveaRelayercontractthe
+’forwarder’cancensortransactionswiththesufficientgas,butit
+cannotbeusedforthesuccessofsub-call.
+✓
+SWC-127 Arbitraryjumpwith
+Func.typevariable.
+Theusercanarbitrarychangethefunctiontypevariableandthe
+executionofvariablescanberandomly.Iftheuserismalicious,he
+canpointtoafunctiontypevariableinanyinstructionswithout
+respectrequiredvalidations.
+✓
+SWC-128 DoSwithblockgas
+limit.
+Tocallfunctionsinsmartcontracts,thereistheneedtohaveacertain
+amountofgas.Iftheexecutioncostofafunctionisgreaterthanthe
+limitofblockgas,itispossibletohaveaDenialofService.
+✓✓ ✓
+SWC-129 Typographicalerror. Thiserrorisverifiedwhentheoperationisdefinedinawrongway
+(e.g.,theoperationis +=,butaccidentallyitisbecome =+).
+✓
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 31 ---
+
+PIANTADOSIetal. 495
+TABLE B3 Securityvulnerabilitiesinsmartcontracts(thirdpart)
+Scope
+SWC-ID Name Summary
+Accesscontrol
+Availability
+Confidentiality
+Integrity
+Interactionbetween
+SCs
+Non-repudiation
+Other
+SWC-130 Right-To-left-override
+controlcharacter.
+AttackerscanusethecharacterU +202Eto
+forceRTLtextrenderingandtochangethe
+realintentofacontract.
+✓✓
+SWC-131 Presenceofunused
+variables.
+Abestpracticeistoavoidunusedvariables,
+becausecomputationscanincreaseand
+consumeunnecessarygas.Anotherproblem
+isthedecreaseofthecodereadability.
+✓
+SWC-132 UnexpectedEtherbalance. IftheEtherbalanceisincorrect,smart
+contractscanbehaveinanerroneousway.
+✓
+SWC-133 Hashcollisionswith
+multipleVarLenArgs.
+Itispossibletohaveanhashcollision,ifthe
+abi.encodePacked()hasmultiple
+variablelengtharguments.
+✓
+SWC-134 Messagecallwith
+hardcodedgasamount.
+Thereisasettingontheforwardofgas(i.e.,
+2300gas)ofthe transfer()andsend().
+Ifthegascostincreasesignificantlyon
+instructions,smartcontractscanbreak.
+✓✓✓
+SWC-135 Codewithnoeffects. Thedevelopercanproduceacodewithno
+effectsinsolidity.
+✓
+SWC-136 Unencryptedprivatedata
+on-chain.
+Malicioususerscanreadcontracttransactions
+tounderstandvaluesstoredinthestate’s
+contract.Thus,itisimportanttohave
+privatevariable.
+✓✓
+ 1097024x, 2023, 2, Downloaded from https://onlinelibrary.wiley.com/doi/10.1002/spe.3156 by Universita Di Salerno, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License

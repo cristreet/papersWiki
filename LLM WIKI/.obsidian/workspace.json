@@ -180,11 +180,16 @@
       "daily-notes:Apri nota del giorno": false,
       "templates:Inserisci modello": false,
       "command-palette:Apri riquadro comandi": false,
-      "bases:Crea nuova Base": false
+      "bases:Crea nuova Base": false,
+      "marp-slides:Show Slide Preview": false
     }
   },
   "active": "f0ddffe7dd005a01",
   "lastOpenFiles": [
+    "wiki/maps/Tassonomia vulnerabilita smart contract.md",
+    "wiki/maps/Metriche e baseline nei detector ML per smart contract.md",
+    "wiki/maps/Dataset per smart contract vulnerability detection.md",
+    "wiki/maps/Matrice comparativa dei paper smart contract security.md",
     "wiki/maps/Smart Contract Security Papers.md",
     "wiki/sources/Empirical Evaluation of Smart Contract Verification Tools.md",
     "wiki/sources/Fusing Opcode and Source Code Features for Smart Contract Anomaly Detection.md",
@@ -216,7 +221,6 @@
     "log.md",
     "index.md",
     "Home.md",
-    "Agent.md",
-    "Benvenuto.md"
+    "Agent.md"
   ]
 }

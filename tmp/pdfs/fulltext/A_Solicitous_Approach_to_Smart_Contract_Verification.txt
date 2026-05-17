@@ -1,0 +1,1461 @@
+
+
+--- PAGE 1 ---
+
+15
+A Solicitous Approach to Smart Contract Verification
+RODRIGO OTONI,Università della Svizzera italiana
+MATTEO MARESCOTTI,Meta
+LEONARDO ALT,Ethereum Foundation
+PATRICK EUGSTER,Università della Svizzera italiana and Purdue University
+ANTTI HYVÄRINENand NATASHA SHARYGINA,Università della Svizzera italiana
+Smartcontractsaretemptingtargetsofattacks,astheyoftenholdandmanipulatesignificantfinancialassets,
+are immutable after deployment, and have publicly available source code, with assets estimated in the order
+of millions of dollars being lost in the past due to vulnerabilities. Formal verification is thus a necessity, but
+smart contracts challenge the existing highly efficient techniques routinely applied in the symbolic verifica-
+tion of software, due to specificities not present in general programming languages. A common feature of
+existingworksinthisareaistheattempttoreuseoff-the-shelfverificationtoolsdesignedforgeneralprogram-
+ming languages. This reuse can lead to inefficiency and potentially unsound results, as domain translation
+is required. In this article, we describe a carefully crafted approach that directly models the central aspects
+of smart contracts natively, going from the contract to its logical representation without intermediary steps.
+WeusetheexpressiveandhighlyautomatablelogicofconstrainedHornclausesformodelingandinstantiate
+our approach to the Solidity language. A tool implementing our approach, calledSolicitous, was developed
+and integrated into the SMTChecker module of the Solidity compiler solc. We evaluated our approach on an
+extensivebenchmarksetcontaining22,446real-worldsmartcontractsdeployedontheEthereumblockchain
+over a 27-month period. The results show that our approach is able to establish safety of significantly more
+contracts than comparable, publicly available verification tools, with an order of magnitude increase in the
+percentage of formally verified contracts.
+CCS Concepts: •Security and privacy→Logic and verification;Software and application security;
+Additional Key Words and Phrases: Smart contracts, direct modeling, vulnerability detection
+ACM Reference format:
+Rodrigo Otoni, Matteo Marescotti, Leonardo Alt, Patrick Eugster, Antti Hyvärinen, and Natasha Shary-
+gina. 2023. A Solicitous Approach to Smart Contract Verification.ACM Trans. Priv. Secur.26, 2, Article 15
+(March 2023), 28 pages.
+https://doi.org/10.1145/3564699
+M. Marescotti’s work was done while at Università della Svizzera italiana.
+R. Otoni’s work was supported by the Swiss National Science Foundation (grant 2000021_197353) and the European Re-
+searchCouncil(grantFP7-617805).M.MarescottiandA.Hyvärinen’sworkatUniversitàdellaSvizzeraitaliana,Switzerland,
+wassupportedbytheSwissNationalScienceFoundation(grant2000021_185031).P.Eugster’sworkwassupportedinpart
+by the European Research Council (grant FP7-617805).
+Authors’ addresses: R. Otoni, A. Hyvärinen, and N. Sharygina, Università della Svizzera italiana, Lugano, Switzerland;
+emails: {rodrigo.benedito.otoni, antti.hyvaerinen, natasha.sharygina}@usi.ch; M. Marescotti, Meta, London, UK; email:
+mmatteo@meta.com;L.Alt,EthereumFoundation,Zug,Switzerland;email:leo@ethereum.org;P.Eugster,Universitàdella
+Svizzera italiana, Lugano, Switzerland, and Purdue University, West Lafayette, IN; emails: patrick.thomas.eugster@usi.ch,
+p@cs.purdue.edu.
+Permission to make digital or hard copies of all or part of this work for personal or classroom use is granted without fee
+provided that copies are not made or distributed for profit or commercial advantage and that copies bear this notice and
+the full citation on the first page. Copyrights for components of this work owned by others than ACM must be honored.
+Abstracting with credit is permitted. To copy otherwise, or republish, to post on servers or to redistribute to lists, requires
+prior specific permission and/or a fee. Request permissions frompermissions@acm.org.
+© 2023 Association for Computing Machinery.
+2471-2566/2023/03-ART15 $15.00
+https://doi.org/10.1145/3564699
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 2 ---
+
+15:2 R. Otoni et al.
+1 INTRODUCTION
+Distributedledgers,whichunderpintheblockchaintechnology,allowsecuretransactionsbetween
+distrustingpartiestotakeplacewithouttheneedofasupervisingauthority,suchasabank.Their
+rise promises to disrupt the established way in which individuals and institutions interact with
+each other, projecting to providing a faster, cheaper, and more secure way to exchange goods and
+services.The use of distributedledgers was initially restrictedto the creationof cryptocurrencies,
+e.g.,Bitcoin[ 48];however,asinterestintheareagrew,blockchainplatformsstartedtoalsosupport
+programs capable of automatically executing contractual agreements written as code, in the form
+ofsmart contracts.
+1.1 The Smart Contracts Technology
+Smart contracts are distributed programs designed to manage and enforce contract transactions
+withoutrelyingontrustedauthorities,butinsteadexploitingblockchainplatformstoachievethis
+goal. A prime example of such a platform is Ethereum [14], one of the most used blockchain plat-
+forms [33], and the main target for the development of smart contracts. In the case of Ethereum,
+smart contracts are commonly implemented in high-level languages such as Solidity [23]a n d
+Vyper [62], and then compiled to low-levelEthereum virtual machine (EVM)bytecode [68],
+which is deployed on the blockchain itself. Besides their direct application in the financial sec-
+tor[19,54],smartcontractshavebeingusedinavarietyofotherareas,suchashealthcare[ 27,69],
+energy management [3, 13,65], and gaming [46], among others [56].
+1.2 Intricacies of Smart Contracts
+Concerningtheirtechnicalaspects,beingdeployedonblockchainsgivessmartcontractssomepe-
+culiarfeatures.Execution-wise,theirtransactionalnature,inwhichafunctionexecutioneitherfin-
+ishessuccessfullyorhasallofitschangesreversed,isthemaindifferenceinrelationtotraditional
+programminglanguages,suchasC/C++andJava.Regardingthecodeitself,itis(i)immutableafter
+deployment, which prevents vulnerability fixes; (ii) publicly visible, allowing potential attackers
+to search for code exploits; and (iii) freely available, meaning that any user can interact with its
+interface. These features, combined with the fact that smart contracts often hold and manipulate
+significant financial assets, mark them as likely targets of attacks, with assets estimated in the
+order of millions dollars having already been lost in the past [5]. The use of formal verification to
+ensure that no vulnerabilities are present in the code before deployment is thus an essential part
+of smart contracts development.
+1.3 Verifying Smart Contracts
+Althoughsmartcontractsarerelativelynew,muchefforthasbeenputintoformallyverifyingthem,
+with techniques such as static analysis [12, 21, 42, 47, 50, 52] and model checking [1, 38, 43, 66],
+amongothers[ 7,31,32,34,49,64],havingbeenappliedtothisdomain.Mostapproaches,however,
+involvetheuseofexistingtools,suitabletogeneralsoftware,intheverificationofsmartcontracts.
+The clear benefit of this is the reuse of established off-the-shelf tools, which can provide much
+desired stability and efficiency, but an important drawback is the need of a translation from
+the domain of smart contracts to the tool domain, which adds a new unnecessary layer in the
+verification framework that is error prone to develop, requires correctness proofs of its own,
+and can negatively impact precision and efficiency. The attempt to reuse existing tools is thus
+interesting at first but not an ideal lasting solution, with the alternative being the development of
+purpose-built algorithms and tools to handle all features present in the smart contracts domain
+natively.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 3 ---
+
+A Solicitous Approach to Smart Contract Verification 15:3
+1.4 A Direct Modeling Approach
+In this work we present a novel approach to the automated verification of smart contracts, called
+directmodeling,whichweapplytotheSoliditylanguage.Directmodelingmeansthatwegenerate
+a set of verification conditions in the target formalism directly from the contract’scontrol-flow
+graph (CFG), using domain-specific knowledge, and without any intermediary steps. The
+instantiation of our approach to Solidity targetsconstrained Horn clause (CHC)[8] and is
+implementedinSolicitous(Soli ditycontractverificationusingconst rainedHornclauses),which
+isintegratedintotheSMTChecker[ 2]moduleoftheSoliditycompilersolc[ 22],withthisarticle
+describing the specification of SMTChecker’s CHC model checking engine. We use CHCs for
+modeling contracts’ behaviors because, besides being convenient to model structured computer
+programs, being used in the verification of languages such as C/C++ [29] and Java [37], CHCs
+benefit from an active community of researchers interested in their solving [8, 16, 28, 30, 36, 39].
+RecenteffortsinCHCsolvingleadtoveryefficientsequentialandparallelsolvers[ 10,44]thatcan
+bedirectlyexploited.TheformalmodelsofSoliditysmartcontractsproducedbyourapproachare
+accurate, in that they properly encode the semantic traits specific to the smart contracts domain,
+and are solver independent, meaning that we do not use solver-specific constructs.
+Ouraimistheverificationofassertionsalreadypresentinthesourcecode,whichwetakeasthe
+contracts’specifications.Thisallowsdeveloperstonotonlyensuretheabsenceofcommonknown
+vulnerabilities,viainjectionofassertionsthatblockattackingbehaviors,priortocarryingoutthe
+verification, but to also check functional correctness. In addition, once the set of states reachable
+in the CHC model is determined, we necessarily establish either acontract invariant, proving that
+a given property holds after an unbounded number of transactions, or a finite-lengthcounter-
+example(CEX),concretelyshowingapropertyviolation.Contractinvariantsareconditionsover
+the contract’s variables that always hold after any possible transaction, which can be used by
+developers to confirm their intents for the code, whereas CEXs are lists of transactions that lead
+to an assertion error, which can aid in the fixing of vulnerabilities.
+1.5 Contributions
+In addition to the detailed description of our direct modeling approach to the automated verifi-
+cation of smart contracts, and its implementation in Solicitous, we report an extensive experi-
+mental evaluation using 22,446 real-world smart contracts currently deployed on the Ethereum
+blockchain. We compare Solicitous against three publicly available tools suitable for automated
+verification of Solidity assertions: SRI’s Solc-Verify [31, 32], Microsoft’s VeriSol [66], and Con-
+senSys’ Mythril [17]. The results show that Solicitous outperforms the other tools in terms of
+both precision and efficiency.
+To summarize, our contributions are the following:
+(1) AprecisedirectformalmodelingofSoliditysmartcontractstargetingCHCs,whichenables
+efficient fully automated verification using CHC solvers.
+(2) An industrial-strength implementation of the modeling approach inside the Solidity
+compiler.
+(3) An extensive evaluation over thousands of real-world deployed contracts, which demon-
+strates the benefits of our approach in comparison to state-of-the-art techniques.
+An earlier version of this work appeared at ISoLA’20 [45]. The present article substantially ex-
+tends and improves the previous work, in the fourfold following manner:
+(I) The modeling approach was enhanced to allow for the capture of the exact order and argu-
+ments of function calls, both internal and external, that lead to any assertion error, through
+the addition of four new rules (cf.SumIdд,id,Callд,id,ρcall,ExtIdC,id,a n dECallid ,ρcall).
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 4 ---
+
+15:4 R. Otoni et al.
+(II) Solicitous underwent substantial improvements with respect to (i) its language coverage,
+resulting in fewer overapproximations and thus less inconclusive results, and (ii) CEX pro-
+duction, providing users with additional information that enables them to easily reproduce
+any reported assertion errors.
+(III) A more comprehensive evaluation was carried out, involving more than three times the
+number of contracts used previously and comparing our updated implementation against
+the newest versions of three state-of-the-art tools.
+(IV) Additional explanations were added to every topic covered in the manuscript, including a
+running example in the form of contractAuction, shown in Figure1, that concretely illus-
+trates all rules in our modeling approach.
+1.6 Roadmap
+Therestofthearticleisstructuredasfollows.Section 2presentsbackgroundinformation.Section 3
+details and illustrates our modeling approach. Section4 describes the Solicitous tool. Section5
+reports our evaluation results. Section6 discusses related work. Finally, Section7 presents our
+conclusion and future work.
+2 BACKGROUND
+The differences between smart contracts and general programs come not only from smart con-
+tracts intended use but also from their technical aspects, with these differences impacting how
+verificationneedstobecarriedout.Inthissectionwepresentthenecessarybackgroundonsmart
+contracts and the Solidity language, CFGs, and the CHC formalism.
+2.1 Smart Contracts
+Smartcontractsconsistofa storageandasetof functions.Thestorageisapersistentmemoryspace
+used to store variables whose values represent the contract state. Functions are the interface by
+which users interact with the contract. Functions are allowed to access the storage both in read
+andwritemodes,andtheirbehaviorisdefinedbytheircorrespondingbytecodeinstructions,stored
+persistentlyinaseparatememoryresidingwithintheblockchain;thestoragemanagementisdone
+via the blockchain platform’s primitives, e.g., EVM in Ethereum. The interaction with a contract
+is performed by calling one of its functions, which can call other functions during its execution.
+Theexecutioncostsarecommonlypaidviaafeeintheplatform’snativecurrency.Eachindividual
+functioncallisan atomictransaction,i.e.,iteitherexecuteswithoutraisingexceptions,committing
+itschanges,orrollsbackcompletelyifanexceptionoccurs,leavingthestateunchanged.Contrarily,
+instandardprogramminglanguagesallchangesmadebyafunctionpriortothrowinganexception
+arepreserved.Asaconcreteexample,ifaC++functionthrowsanexception,thechangesmadeto
+the heap are preserved.
+Solidity language.The main high-level language specifically designed for smart contracts tar-
+geting EVM bytecode, Solidity, is a Turing-complete language in which acontract is a structure
+similar to a class in object-oriented programming languages. Contracts can have data types such
+as Boolean, integer, array, and map, and declare both public and private functions, depending on
+whether they can be called directly by the user. Such functions can make use of common pro-
+gramminglanguagescontrolstructures,suchasconditionalsandloops.Functionsandblockchain
+addresses can be marked aspayable, allowing them to receive funds inether, Ethereum’s native
+currency, with each contract having its own ether balance.
+Example. Consider the Auction contract, shown in Figure1, which provides realistic support
+for an auction. This contract has three state variables (lines 2–4),bid and cash, of type unsigned
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 5 ---
+
+A Solicitous Approach to Smart Contract Verification 15:5
+Fig. 1. Example of a smart contract written in Solidity.
+integer,and winner,oftype address,whichisa20-byteEthereumaddress.Tomanagetheauction,
+bid and cash store the current highest bid and the amount of currency gathered, respectively,
+whereas winner stores the address from which the current highest bid was made. One function is
+present, offer,whichhandlestheplacingofnewbidsbyusers;forsimplicityweabstractadditional
+contract features, such as the ability to end the auction and forward the gathered funds to the
+auctioneer. Theoffer function has two implicit arguments:msg.value, that stores the amount of
+funds sent to the function, andmsg.sender, that stores the address from which the function was
+called. Every new offer is subject to a fee of 1015 wei1 (line 7), after which the function checks
+whetherthenewbidisgreaterthanthecurrenthighestbid(line8).A require statementworksas
+apre-conditioninSolidity,usuallyemployedtofilterinvalidinputs.In offer,ifthenewbidisnot
+large enough the transaction reverts, with the fee payment being rescinded. After validating the
+new bid, the function returns the previous highest bid, if available, to its owner (lines 9–13), and
+updatesthestatevariables(lines14–16).An assertstatementworksasapost-conditioninSolidity,
+meaningthatitsexpressionshouldneverbefalseinavalidexecution,withaviolationleadingtoa
+Panic exceptionbeingthrown.Intheexample,anassertionerrorhappensifthecontractdoesnot
+haveenoughfundstoreturntheprevioushighestbidtoitsowner.Althoughboththe requireand
+assertstatementsstopthefunctionexecutionandrevertthechangesmade,theydoitviadifferent
+exceptiontypes,withtheformerdoingitgracefully,sinceafailing requireisavalidbehavior,and
+the latter resorting to aPanic exception, also thrown, for instance, if a division by zero occurs.
+2.2 Control-Flow Graphs
+A CFG is a graph representation of the execution paths of a program, being commonly used for
+staticanalysis.Thegraph’snodesrepresent basicblocks,i.e.,sequencesofprogramstatementsthat
+do not change the control flow of the program, whereas its edges representjumps modeled after
+1The wei is the smallest subunit of ether, with 1015 wei being worth approximately $2.7 at the time of this writing.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 6 ---
+
+15:6 R. Otoni et al.
+Fig.2. GraphicalrepresentationoftheCFGoffunction offer.Solidanddashedrectanglesrepresentblocks
+and jumps’ conditions, respectively, andα,ω,a n ds1 correspond to the entry, exit, and safety blocks.
+the program’s control structures. Programming structures that modify the control flow include
+conditionals, loops, and function calls, with each edge in a CFG being labeled with a Boolean
+expression that must be true for the jump to occur.
+Giventhatasmartcontract’stransactionisrootedatacalltooneofitspublicfunctions,which
+can lead to additional function calls, a set of CFGs, each modeling one particular function, can
+accuratelycapturethecontract’sbehavior.InFigure 2weseearepresentationoftheCFGoffunc-
+tion offer ofcontract Auction.The assert statementsaremodeledas safetyblocks,whichcontain
+direct jumps to the exit block guarded by the negation of the asserted expressions. Therequire
+statements are treated as execution constraints, i.e., they do not affect the control flow and only
+exclude invalid executions, which is their intended purpose. The formal description of CFGs is
+g i v e ni nS e c t i o n3.1.
+2.3 Constrained Horn Clauses
+WeleveragesymbolicreasoningindeterminingthesafetyofaSolidityprogram.Inthisapproach,
+thestatespaceofaprogramconsistsoftheCartesianproductofthedomainoftheprogramcounter
+and the domains of the program’s variables. The full space is restricted to the space reachable by
+theprogrambywritingdownpredicatesinsomelogicthatdescribethereachablespace.Withthis
+approach,thereisnoneedtoexplicitlylistallthereachablestates,e.g.,asasetoftuples.Thelength
+ofthesearchspacerepresentationinalogicisoftenvastlysmallerthantheexplicitrepresentation.
+In principle, the idea is to compute the states that a program can reach in specific points of inter-
+est, given the program’s control flow and its basic blocks in thestatic single assignment (SSA)
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 7 ---
+
+A Solicitous Approach to Smart Contract Verification 15:7
+form. Conceptually, the idea is simple: each node in the CFG maps to a set of states. The initial
+states of the program can be obtained from constructors and other initialization. After this, the
+control flow is traversed, adding new states as we go to the sets associated with the nodes. This
+traversal continues until a fixed point is reached with respect to the state sets. However, finding
+logical formulas that represent these states is not easy. To construct the formulas, we apply re-
+centlydevelopedmethodologythatcombineswell-definedsemanticsofthisintuitionwithrobust,
+albeit rapidly evolving solving technology.
+The existential positive least fixed-point logic (E+LFP)is proven [9] to logically match
+Hoarelogic[ 35]andisthereforeusefulfordeterminingpartialcorrectnessofprograms.Following
+Bjørner et al. [8], we use a specialization of E+LFP for verification, namely CHCs, due to their
+intuitivesyntaxinrepresentingtransitionsystemswithloopsandtheefficientdecisionprocedures
+available for them. We present here a characterization of CHCs based on first-order logic and the
+fixed-point operator adapted from Blass and Gurevich [9].
+Basic notation.To write the precise definition of how CHCs are used to model programs, we
+first define some notation. Letψbe a first-order formula over a theoryT,w i t hf r e ev a r i a b l e sx =
+{x1,..., xn},a n d{P1,..., Pm} be a finite set of predicates overx such that noPi appears inψ.A
+predicateP(x) over a set of variablesx is associated with aninterpretation that states on which
+values ofx the predicate is true. The interpretation can be thought of as a set of tuples of length
+|x| explicitlystatingsuchvalues.Thesatisfiabilityof P1(x)∧... ∧Pm(x)∧ψ(x) intheory T,with
+the interpretations ofPi being ΔPi , is denoted by⋃m
+i=1 ΔPi |=T P1(x)∧... ∧Pm(x)∧ψ(x).
+Modeling with CHCs.When modeling a program, the predicatesPi are chosen to represent
+reachable states in certain key positions. These include the program counter values correspond-
+ing to the starts and exits of loops, function call sites, and, depending on the chosen modeling
+approach, starts and ends of conditional branches. The first-order formulasψencode the effect
+that the program code executed between the positions represented by predicates has on the state.
+However, the interpretations of the predicates are not explicitly known, but are instead defined
+implicitly by the program code represented by the formulasψand how the predicates are related
+by these formulas. CHCs provide a way of representing the relations between the program code
+and predicates, and there are highly engineered implementations of algorithms for determining
+overapproximations of the interpretations of the predicates for a given system of CHCs.
+Given a set of predicatesP, a first-order theoryT, and a set of variablesV,a system of CHCs
+is a setS of clauses of form
+H(x)←∃y .P1(y)∧... ∧Pm(y)∧ϕ(x,y), form≥0, (DefClause)
+where ϕis a first-order formula overx,y ⊆V, with respect to the theoryT, x are the distinct
+variables free inϕ,H∈P is a predicate with arity matchingx,Pi ∈P are predicates with
+arities matchingy, and no predicate inP appears inϕ. For a clausec we writehead(c) =H and
+body(c) =∃y .P1(y)∧... ∧Pm(y)∧ϕ(x,y).
+Foraconcreteexample,consideraprogramcode x = x+1 .Torepresentthestatesweneedtwo
+copies of the program variablex, one representingx’s value before the execution of the program
+codeandanotherrepresentingthevalueaftertheexecution.Byconvention,thesearerepresented
+byfirst-ordervariables x andx′,respectively.Wethendefinepredicates P,Q thatholdbeforeand
+after the execution of the increment. The system of CHCs modeling this fragment would then be
+Q(x′)←∃x .P(x)∧x′ =x +1.
+PrecisepredicateinterpretationsfromCHCs. Thetoolsthatweuseinthisworkdonotattemptto
+determine the precise interpretations of the predicates appearing in the CHC systems but instead
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 8 ---
+
+15:8 R. Otoni et al.
+compute, in general, an overapproximation of the models. However, to understand the modeling
+approach, it suffices to consider how to obtain the exact interpretations. To this end, for each
+predicateP∈P we define the transfinite sequenceΔα
+P given by
+Δ0
+P =∅
+Δα+1
+P = Δα
+P∪{a| ⋃
+Q∈P Δα
+Q |=T
+⋁
+c∈S,head(c)=P body(c)[a/x]}
+Δλ
+P = ⋃
+α<λΔα
+P , for limit ordinalsλ.
+(DefPredInt)
+Since Δα
+P is monotonic, there is a value forαsuch thatΔα
+P = Δα+1
+P .W ed e n o t et h es e tΔα
+P with
+this property byΔP.
+In our approach to modeling and verifying smart contracts we are interested in determining
+whether a bad state is reachable. The bad state is again represented by a CHC with a special
+head symbol⊥and a body describing the bad state in logic. Determining whether the bad state
+is reachable reduces then to determining whether the interpretationΔ⊥of predicate⊥∈P is
+empty.
+To continue the preceding example we might be interested whether after executing the incre-
+ment the value ofx can be greater than 255. This would be encoded as the CHC⊥←∃x .x >
+255∧Q(x).
+Concretely, modern CHC solvers, based on the IC3 [11] algorithm, guarantee that ifΔ⊥is
+nonempty, then the model of a program violates a safety property, and we are able to map predi-
+cateinterpretationstoaprogramexecution.Conversely,if Δ⊥isempty,eitherthesolverdoesnot
+terminateoritprovidesquantifier-freefirst-orderformulas ηP(x) inT foreachP∈P thatserve
+as safe inductive invariants in the following sense:
+(1) EachηP overapproximates the interpretationsΔP—that is, ΔP |=T P(x) =⇒ηP(x).
+(2) For each clausec∈S of the formDefClause,
+(a) ifhead(c) /nequal⊥,t h e n|=T ηP1 (y)∧... ∧ηPm (y)∧ϕ(x,y) =⇒ηH (x);
+(b) ifhead(c) =⊥,t h e n|=T ¬ (ηP1 (y)∧... ∧ηPm (y)∧ϕ(x,y)).
+Following Bjørner et al. [8], a set of CHCs is calledsatisfiable if Δ⊥is empty andunsatisfiable
+otherwise.
+Note that in presenting the clauses we use some conventions that make reading them easier.
+First, we omit the existential quantifier since its scope is clear from the arguments of the body
+for a given clause. Second, we do not write variables that do not appear in the formulas. Third,
+we omit superfluous equalities, e.g., if an elementyi ofy is equated with an elementxj ofx in a
+top-level conjunct ofϕ, we do not write the equality but instead substituteyi forxj in the head.
+To conclude, this approach maps naturally to modeling programs. Each predicateP describes
+thesetofreachablestatesinthepointsofinterestintheprogram,andcorrespondtosomeconcrete
+program counter values. The CHCs encode the flow of control between these points, and their
+constraints ϕencode the conditions for control flow and the effects of the SSA executions. The
+safetypropertiescanbeencodedusingthespecialpredicate ⊥thatbyconventioncanonlyappear
+asaheadofCHCstogetherwithbodiesthatrepresentthenegationsofthesafetyproperties.Finally,
+theoperator Δisusedforaccumulatingthereachablestatesinthepredicatesappearingasheadsof
+theCHCs.WewillillustratetheuseofCHCsshortlybymodelingthecontract Auction inFigure 1
+step by step, starting in Section3.2.
+3T H E M O D E L
+Our approach to smart contracts verification is based ondirect modeling, which means that we
+directlymodelcontractsintheformalismsuitablefortheback-endreasoningengineused.Weuse
+CHCs for modeling contract behaviors, based on their control flow, with our algorithm creating
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 9 ---
+
+A Solicitous Approach to Smart Contract Verification 15:9
+formalmodelsofSoliditysmartcontractsthatareaccurateandsolverindependent.Accuratemod-
+elsproperlyencodethesemantictraitsspecificofsmartcontracts,andsolverindependenceallows
+any CHC solver to solve them. In addition, the solving procedure automatically provides either a
+contract invariantor a finite-length CEX. A contract invariant is a condition over the contract’s
+variables that always holds after any possible transaction, enabling proofs of unbounded safety.
+A finite-length CEX is a list of transactions that lead to an assertion error, showing a concrete
+property violation.
+Thissectionisdividedintosevenparts.Wefirstpresentourformaldefinitionofasmartcontract,
+followed by the details regarding the modeling of contract’s functions, static function calls, and
+dynamic function calls, the overarching algorithm used to create the CHC model of an entire
+contract, how safety can be checked, and finally how CEXs can be produced.
+3.1 Basic Definitions and Notation
+Wedefineacontract C asatriplet ⟨s,I(s),F⟩,where s isthesetofstatevariables, I(s) istheinitial
+state ofs,a n dF is the set of all functions in the contract. The disjoint subsetsF + and F−of F
+denote the sets of public and private functions ofF. For example, the formal definition of the
+contract Auction in Figure1is as follows:
+Auction =⟨{b,c,w},b = 0∧c = 0∧w = 0,{offer({v ,s})→{˜r}}⟩,
+with b,c, and w representing the state variablesbid, cash,a n dwinner, v and s representing the
+implicitfunctionarguments msg.valueand msg.sender, ˜r beingaspecialvariablenotderivedfrom
+the source code, used to capture the occurrence of a revert, andoffer∈F +. To keep the example
+simple, we refrain from modeling implicit state variables, e.g.,balance∈s, which records the
+amount of funds held by the contract.
+Given a functionf (a)→r ∈F,w h e r ea is the set of function arguments, andr is the set of
+returnvariables,theCFGof f isthetuple ⟨G,α,ω,ρ⟩.G = (V ,E,λ,μ,S)isanode-andedge-labeled
+directedgraph,where V isthesetofCFGblocks, E⊆V×V isthesetofcontrolflow jumps,λv ∈λ
+is, for allv∈V, the set that contains the instructions performed byv, μe ∈μis, for alle∈E,t h e
+condition under which the jumpe is performed, andS⊆V is the set ofsafety blocks, with each
+suchblockrepresentingasafetyproperty.TheCFGblocks α,ω∈V arerespectivelytheentryand
+the exit blocks. The CFG of functionoffer, represented as CFGo, is as follows:
+CFGo =⟨Go,1,6,ρo⟩
+Go = ({1,2,3,4,5,6},{⟨1,2⟩,⟨2,3⟩,⟨2,5⟩,⟨3,4⟩,⟨3,6⟩,⟨4,5⟩,⟨5,6⟩},λ,μ,{3})
+withtheblockidentifiersinFigure 2representingthegraph’snodesandtheinstructionspertaining
+toλand μbeing as shown in Figure2, e.g.,λ1 = λ3 = λ6 =∅and μ(1,2) = μ(4,5) = μ(5,6) = true.
+Intheencodingofafunction f ,onlylocalvariablesaremanipulated,andthereforethelabelings
+λand μof each block and jump contain instructions performed only over a set of local variables
+l of f; changes to state variables are first done in local copies of them, and only committed if
+f terminates successfully. The injectionρ: s∪a∪r →l maps every state variable, function
+argument,andreturnvariabletoadistinctlocalvariableaccessedbytheinstructionsineachblock
+and jump. We extend the mapping notation to sets in the natural way: for a given set of variables
+z, ρ(z) ={ρ(x)| x∈z}. The injectionρo present in CFGo is as follows:
+ρo ={b→lb ,c→lc ,w→lw ,v→lv ,s→ls , ˜r→l˜r},
+with lx, x ∈{b,c,w,v ,s}, representing the local copy of variablex and l˜r representing the local
+copy of the revert variable.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 10 ---
+
+15:10 R. Otoni et al.
+A safety property in the CFG is represented by a safety block. In Solidity, safety properties are
+specified with theassert keyword, and their failing during the execution causes the function to
+revert and return immediately. To achieve this behavior, for every safety blockb∈S,t h e r ee x i s t s
+the jumpe =⟨b,ω⟩, where the conditionμe is the negation of the property. This ensures a direct
+jump to the exit block in case the safety property is violated. A jump to the exit blockωfrom a
+safetyblockrequires ωtorevertthechangesmadebythefunction,restoringthestatetopriorthe
+function’s execution. To provideωwith the information that a safety property has been broken,
+λb sets ρ(˜r)∈l to a value that uniquely identifies the violated safety property, with˜r∈r being a
+specialrevertvariablenotderivedfromthesourcecode.Forthefunction offerwehaveonesafety
+block, block 3, withμ(3,4) being the asserted property,bid≤cash as shown in Figure2,a n dμ(3,6)
+being its negation.
+3.2 Contract’s Functions
+Givenacontract C withstatevariables s,afunction f (a)→r∈F,withlocalvariables l andCFG
+⟨G,α,ω,ρ⟩,ismodeledinthefollowingmanner.ForeachCFGblock v,Pv
+f (s,a,l) isthepredicate
+symbol that represents the states that are reachable in blockv, and the SSA formulaSSAλv(l,l′),
+with l′ ={x′ | x ∈l}, models the behavior ofv by formalising in first-order logic the relation
+between x andx′, for eachx∈l, based on the execution of the instructions inλv. For each CFG
+jumpe,theformula SSAμe (l) isthelogicalconditionunderwhich e istaken.Theexecutionof f is
+defined by three rules.
+The jump rulemodels each jumpe =⟨v ,u⟩∈E and is expressed by the CHC
+Pu
+f (s,a,l′)←Pv
+f (s,a,l)∧SSAλv(l,l′)∧SSAμe (l). (Jumpf ,e)
+The function offer contains seven jumps, as seen in the definition ofGo and illustrated in
+Figure2. Applying the ruleJumpf ,e to these jumps yields the following CHCs:
+P2
+o ←P1
+o (Jumpo,⟨1,2⟩)
+P3
+o ←P2
+o∧lnb =lv −1015∧lb < lnb∧lw /nequal0( Jumpo,⟨2,3⟩)
+P5
+o ←P2
+o∧lnb =lv −1015∧lb < lnb∧¬(lw /nequal0) (Jumpo,⟨2,5⟩)
+P4
+o ←P3
+o∧lb ≤lc (Jumpo,⟨3,4⟩)
+P6
+o ←P3
+o∧¬(lb ≤lc)∧l˜r = 3( Jumpo,⟨3,6⟩)
+P5
+o ←P4
+o∧l′
+c =lc−lb (Jumpo,⟨4,5⟩)
+P6
+o ←P5
+o∧l′
+b =lnb∧l′
+c =lc +lv ∧l′
+w =ls (Jumpo,⟨5,6⟩)
+with the signatures ofP1
+o ,P2
+o ,P3
+o ,P4
+o ,P5
+o , andP6
+o, which represent the CFG blocks of function
+offer, being(b,c,w,s,v ,lb ,lc ,lw ,lv ,ls ,lnb,l˜r).W eu s elnb to represent the local variablenew_bid.
+The transfer on line 11 of Figure1 is abstracted out becausebalance∈s is not present. When
+a primed version of a variable appears in the body of a CHC, such variable is also primed in
+the head, e.g., inJumpo,⟨5,6⟩ we haveP5
+o(b,c,w,s,v ,lb ,lc ,lw ,lv ,ls ,lnb,l˜r) representing all states
+reachable in block 5 andP6
+o(b,c,w,s,v ,l′
+b ,l′
+c ,l′
+w ,lv ,ls ,lnb,l˜r) representing the states reachable in
+block 6 by jump⟨5,6⟩, which contains updates tolb ,lc , andlw.
+Toillustratetheapplicationof Jumpf ,e toonespecificjump,letusconsidertheCHC Jumpo,⟨2,3⟩.
+Itsbodycontainspredicate P2
+o conjoinedwith SSAλ2,whichistheformula lnb =lv−1015∧lb < lnb
+modelingthebehaviorofblock2,andwith SSAμ⟨2,3⟩,whichistheformula lw /nequal0modelingtheentry
+conditionoftheif-statementoffunction offer.Itsheadconsistsofthepredicate P3
+o,modelingthe
+states in block 3 reachable through jump⟨2,3⟩. For block 3, we can see that it is part of the body
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 11 ---
+
+A Solicitous Approach to Smart Contract Verification 15:11
+of two CHCs,Jumpo,⟨3,4⟩ and Jumpo,⟨3,6⟩, the former modeling normal execution and the latter
+modeling the case in which the assertion fails, with its head being the predicate encoding block 6,
+the exit block ofoffer.
+Theentryrule setsthelocalvariablesequaltothecorrespondingcurrentvaluesofstatevariables
+and passed arguments and is expressed by the CHC
+Pα
+f (s,a,l)←
+⋀
+x∈s∪a
+x = ρ(x)∧ρ(˜r) = 0. (Entryf )
+The variables ins and a are symbolically assigned inEntryf and never changed throughout
+the applications ofJumpf ,e, for anye∈E. In case of reverting during execution, these variables
+provide the necessary information to revert to the state prior to the execution off. A revert is
+caused by a jump toωsetting the local variableρ(˜r) equal to the integer identifier of a safety
+property that failed, withρ(˜r) being initially set to zero.
+The CHC modeling the entry of functionoffer, produced by ruleEntryf , is the following:
+P1
+o ←b =lb∧c =lc∧w =lw∧s =ls∧v =lv ∧l˜r = 0. (Entryo)
+The function summaryof a given function is the relation between its input and output, derived
+from all possible function executions. LetSf (s,a,s′,r) be the predicate symbol representing the
+function summary of an execution off. In this context, the input is represented by the state vari-
+ablespriortotheexecution, s,andthefunctionarguments, a,whereastheoutputisrepresentedby
+the state variables after the execution,s′, and the return values,r.T h esummary ruleis expressed
+by the following CHC.
+Sf (s,a,s′,r)←Pω
+f (s,a,l)∧ (Sumf )
+(
+ρ(˜r) /nequal0 =⇒
+⋀
+x∈s
+x′ =x
+)
+/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext
+revert
+∧
+(
+ρ(˜r) = 0 =⇒
+⋀
+x∈s
+x′ = ρ(x)
+)
+/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext
+commit
+∧
+⋀
+x∈r
+x = ρ(x)
+/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext
+return
+Rule Sumf contains three constraints,revert and commit, which are mutually exclusive, and
+return.T h erevert constraint ensures that an execution is reverted whenωis reached having the
+local variable corresponding to˜r set to the identifier of a safety property. Thecommit constraint
+stores the local copy of the state variables ins′, modeling a commit of the computed values. The
+returnconstraint equates the return variablesr with their corresponding local variables.
+The CHC modeling the summary of functionoffer, produced by ruleSumf , is as follows:
+So ←P6
+o∧
+(
+l˜r /nequal0 =⇒b′ =b∧c′ =c∧w′ =w
+)
+(Sumo)
+∧
+(
+l˜r = 0 =⇒b′ =lb∧c′ =lc∧w′ =lw
+)
+∧˜r =l˜r
+with the signature ofSo being (b,c,w,v ,s,b′,c′,w′, ˜r).
+Definition 3.1 (Function Model).Given a contract functionf, the set of CHCs modelingf, Πf ,
+consists of applications of the jump ruleJumpf ,e, for each control flow jumpe of f, and the entry
+and summary rules forf,Entryf and Sumf .
+For functionoffer we have the set
+Πo ={Jumpo,⟨1,2⟩,Jumpo,⟨2,3⟩,Jumpo,⟨2,5⟩,Jumpo,⟨3,4⟩,Jumpo,⟨3,6⟩,Jumpo,⟨4,5⟩,Jumpo,⟨5,6⟩}
+∪{Entryo ,Sumo}.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 12 ---
+
+15:12 R. Otoni et al.
+3.3 Function Calls
+Consider functionsf andд, which need not be distinct, represented by CFGsGf andGд. A func-
+tion call is performed by a blockv inGf if its labelingλv contains the call instruction toGд.A t
+runtime,theexecutionoftheCFGblock v isperformedbyexecutingtheCFGblock αofGд,which
+constitutes the start of an execution ofGд.W h e nωofGдis reached, the transaction represented
+bytheexecutionof Gдisfinalizedbycommittinganychangestothestatevariables.Theexecution
+isthenresumedfrom v,mappingthereturnvariablesof дtothecorrespondinglocalvariablesof f,
+andupdatingthelocalvariablesof f representingstatevariablestomatchthenewvaluesresulting
+from the commit just performed by the concluded transaction. When the execution terminates,ρ
+is used to commit the changes performed locally in the model to the state variables.
+Consider a control flow jumpe =⟨v ,u⟩,w h e r eλv contains a function call toд(aд) returning
+variablesrд. The summary ofдis used to synchronize the local variables off with the new state
+committed byдafter its execution terminates. To precisely represent distinct calls to the same
+function,inordertoaccuratelyrecordwhereanexceptionoccurs,ifitdoesso,wecreateuniquely
+tagged summaries for each call and use them in the definition of their respective SSA formulas.
+The tagged summaries are created by thesummary id rule, expressed by the CHC
+Sдid (s,a,s′,r)←Sд(s,a,s′,r). (SumIdд,id)
+The first tagged summary of functionoffer would be given by the following CHC:
+So1 ←So (SumIdo,1)
+with additional tagged summaries being possible through CHCsSumIdo,n,n∈{2,3, ...}.
+Given a freshly tagged summary,SSAλv(l,l′) of Jumpf ,e, containing a function call, is defined
+as follows:
+Sдid (s′,aд,s′′,rд)∧ (Callд,id,ρcall)
+⋀
+x∈aд∪rд
+x = ρcall(x)
+/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext
+arguments and returns passing
+∧
+⋀
+x∈s
+(
+x′ = ρ(x)∧x′′ = ρ(x)′)
+/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext
+state set and update
+∧
+⋀
+x∈l\lcall
+x′ =x
+/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext
+untouched locals
+The tagged summary mapss′ to s′′, instead ofs to s′, and appends the function’s name to its
+arguments and return variables, to avoid a clash with the representation of the variables in the
+callee. The mappingρcall : aд→l,rд→l′ is specific to this call and maps both the arguments
+ofдtol and the return variables ofдtol′. The set of local variables that can be affected by the
+callis lcall = ρcall(rд)∪ρ(s).Theargumentsarepassedbyvalue,andthuslocalvariables ρcall(aд)
+provided as arguments to functionдare not affected byд’s execution.
+TheSSAdefinedin Callд,id,ρcall constrainsitsfunctionsummaryinathreefoldmanner.First,the
+arguments and returns passingconjunction usesρcall to match arguments and return variables to
+therespectivelocalvariablesofthecaller.Second,the statesetandupdate conjunctionensuresthat
+thelocalvariablesin l′ thatrepresentstatevariablesareupdatedaccordingtotheexecution д.Note
+thatincasearevertoccursintheexecutionof д,ρ(x)≡ρ(x)′,meaningthestatehasnotchanged,
+and ρcall( ˜rд)∈l is set according to the revert, which allows the modeling of revert propagation
+or catching by the caller. Last, for each local variable not inlcall,t h euntouched localsconjunction
+equatesitsprimedandnonprimedversions,modelingthatitsvalueisnotaffectedbytheexecution
+ofд. Since all variables inl′ are constrained,Callд,id,ρcall models a deterministic execution of the
+callee.Bycombiningrules Jumpf ,e andCallд,id,ρcall,theresultingCHCisnonlinear,i.e.,itcontains
+more than one predicate in its body, in this case the predicatesPv
+f andSдid.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 13 ---
+
+A Solicitous Approach to Smart Contract Verification 15:13
+If the contractAuction contained a functionrefundFee, which allowed selected bidders to have
+their fees refunded, a call to it by some other function inAuction would be defined by the SSA
+Srf1 ∧vrf =lv ∧srf =ls∧˜rrf =l′
+˜r (Callrf ,1,ρcallrf1
+)
+∧(b′ =lb∧b′′ =l′
+b)∧(c′ =lc∧c′′ =l′
+c)∧(w′ =lw∧w′′ =l′
+w)
+∧l′
+v =lv ∧l′
+s =ls
+with the summarySrf1 given by the following CHC.
+Srf1 ←Srf (SumIdrf ,1)
+The predicates’ signatures inCallrf ,1,ρcallrf1
+and SumIdrf ,1 are (b′,c′,w′,vrf ,srf ,b′′,c′′,w′′, ˜rrf )
+and (b,c,w,s,v ,b′,c′,w′, ˜r). Identifier 1 is assumed to tag only this particular call torefundFee,
+and refundFee has neither explicit arguments and return variables nor local variables in its body.
+3.4 Contract’s External Behavior
+A transaction of a given a contractC =⟨s,I(s),F⟩ consists of the execution of a single public
+functionof C.Contracttransactionscanthereforebemodeledbythesummariesofeveryfunction
+f ∈F +,witheachsummaryprovidingtherelationbetweenthestatevariablesbeforeandafterthe
+execution of its associated function. Theexternal behaviorofC encompasses all possible interac-
+tionsbetweenitandanexternalcontract,beingdefinedasthetransitiveclosureof C’stransactions.
+Thiswaywecapturetherelationbetweenthestatevariablesbeforeandafteranarbitrarynumber
+of calls to any of the contract’s public functions, in any order; to capture whether an assertion
+error occurs in such calls, the revert variable˜r is also recorded. We define the predicateEC that
+models the external behavior ofC inductively. Theexternal base ruleis expressed by the CHC
+EC(s,s,0)←⊤, (ExtBaseC)
+and theexternal inductive ruleis expressed, for eachf ∈F +, by the CHC
+EC(s,s′′, ˜r′′)←EC(s,s′, ˜r′)∧Sf (s′,a,s′′,r)∧˜r′ = 0∧˜r′′ = ˜r . (ExtIndC,f )
+The external behavior of contractAuction, assuming it contains the functionoffer as well as
+the functionrefundFee described at the end of Section3.3, is given by the following CHCs:
+EA←⊤ (ExtBaseA)
+EA←EA∧So∧˜r′ = 0∧˜r′′ = ˜r (ExtIndA,o)
+EA←EA∧Srf ∧˜r′ = 0∧˜r′′ = ˜r (ExtIndA,rf )
+with the signature ofEA being (bp ,cp ,wp ,bq ,cq ,wq , ˜rq), p and q being n primes, n ∈{0,1,2},
+depending of the rule being applied, and the signature ofSo andSrf being (b′,c′,w′,s,v ,
+b′′,c′′,w′′, ˜r).
+PredicateEC can be used to model calls to functions of an external contractD, whose source
+code is unknown, capturing all possible interactions betweenC and D.E v e r yc o n t r o lfl o wj u m p
+⟨v ,u⟩ of C in which blockv contains a call to a function with unknown code is modeled by a
+uniquely taggedEC instead of the called function’s summary. Theexternal id ruleis given by the
+CHC
+ECid (s,s′′, ˜r′′)←EC(s,s′′, ˜r′′). (ExtIdC,id)
+The first tagged predicate modeling the external behavior of contractAuction is given by the
+following CHC:
+EA1 ←EA, (ExtIdA,1)
+withEA1 having the same signature asEA.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 14 ---
+
+15:14 R. Otoni et al.
+The SSA formula modeling the external call in blockv, SSAλv(l,l′), is similar toCallд,id,ρcall,
+with two differences: the predicate used isECid, instead ofSдid, and thearguments and returns
+passing constraint is reduced to the update ofρ(˜r)′. The local variables inρcall(rд)\{ ρ(˜r)′} are
+unconstrainedtonondeterministicallymodelanypossiblevaluesreturnedbytheunknownsource
+code. The definition ofSSAλv(l,l′) is as follows.
+ECid (s′,s′′, ˜r′′)∧ρ(˜r)′ = ˜r′′
+/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext
+revert recording
+∧
+⋀
+x∈s
+(
+x′ = ρ(x)∧x′′ = ρ(x)′)
+/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext
+state set and update
+∧
+⋀
+x∈l\lcall
+x′ =x
+/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext/bracehext
+untouched locals
+(ECallid ,ρcall)
+If the functionrefundFee contained a call to an external functionunknown, such a call would be
+defined by the following SSA formula.
+EA1 ∧l′
+˜r = ˜r′′ (ECall1,ρcallu1 )
+∧(b′ =lb∧b′′ =l′
+b)∧(c′ =lc∧c′′ =l′
+c)∧(w′ =lw∧w′′ =l′
+w)
+∧l′
+v =lv ∧l′
+s =ls
+If a safety proof for this model can be obtained, then it is not possible to construct an external
+contract that can violate assertions inC by any sequence of reentrant calls. The existence of a
+CEX for this model implies that there exists a contract that can be designed specifically for vio-
+lating one or more assertions, by calling one or more public functions in a particular order and
+returning specific values. The unique tag onECid allows us to record which external function call
+led to the assertion failure, in case a CEX is produced, which is important because calls made at
+different points of a function’s body can have different effects, in case state variables are being
+manipulated.
+3.5 Contract’s Complete Behavior
+Given a contractC,l e tC(s) be the predicate representing the reachable values for the contract’s
+state variables. The contract’s initial state is modeled by theinitialization rule, expressed by
+the CHC
+C(s)←I(s). (InitC)
+Every root transaction withf ∈F + i sm o d e l e db yt h eroot transaction rule, expressed by the
+CHC
+C(s′)←C(s)∧Sf (s,a,s′,r)∧˜r = 0. (RootTrC,f )
+For the contractAuction and functionoffer shown in Figure1,w eh a v e
+A←b = 0∧c = 0∧w = 0( InitA)
+A′←A∧So∧˜r = 0. (RootTrA,o)
+PredicateA’s signature is(b,c,w), withA′ standing forA(b′,c′,w′);So’s signature is asSumo’s.
+Definition 3.2 (Contract Model).Given a contractC, the set of CHCs modeling all possible be-
+haviors ofC, ΠC, consists of applications of the initialization ruleInitC and the external base rule
+ExtBaseC,togetherwiththesetofCHCs Πf ofeveryfunction f ∈F and,foreachpublicfunction
+f ∈F +, the external inductive ruleExtIndC,f and the root transaction ruleRootTrC,f .
+The complete CHC model of contractAuction is
+ΠA ={InitA,ExtBaseA}∪Πo∪{ExtIndA,o ,RootTrA,o}.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 15 ---
+
+A Solicitous Approach to Smart Contract Verification 15:15
+ALGORITHM 1:The algorithm to constructΠC.
+Input :c o n t r a c tC =⟨s,I(s),F⟩
+Output : set of CHCsΠC
+Initially: ΠC ←{InitC ,ExtBaseC}
+1 foreach f =⟨G,α,ω,ρ⟩∈F withG =⟨V ,E,λ,μ,S⟩ do
+2 a←arguments off
+3 r←return variables off
+4 l←local variables off
+5 Πf ←{Entryf ,Sumf}
+6 foreache =⟨v ,w⟩∈E do
+7 ifv contains a call toд(aд)→rдthen
+8 createρcall fromλv // maps arguments and returns of the call
+9 if Sumдis knownthen
+10 Πf ←Πf ∪{SumIdд,id} // adds a freshly tagged summary
+11 SSAλv(l,l′)←Callд,id,ρcall
+12 else
+13 Πf ←Πf ∪{ExtIdC,id} // adds a freshly tagged external call
+14 SSAλv(l,l′)←ECallid ,ρcall
+15 end
+16 else
+17 SSAλv(l,l′)←model(λv ) // models according to the instructions ofv
+18 end
+19 SSAμe ←model(μe) // models according to the conditions ofe
+20 Πf ←Πf ∪{Jumpf ,e}
+21 end
+22 ΠC ←ΠC∪Πf
+23 if f ∈F + then
+24 ΠC ←ΠC∪{ExtIndC,f ,RootTrC,f}
+25 end
+26 end
+Our modeling technique is summarized in Algorithm1. Given as input a smart contractC,t h e
+algorithmreturnstheset ΠC ofCHCsmodeling C.Initially, ΠC containsonlyapplicationsofrules
+InitC andExtBaseC.Theloopfromline 1to26iteratesovereverycontractfunction f,constructing
+their respectiveΠf sets, which are merged withΠC in line22, and applying rulesExtIndC,f and
+RootTrC,f , in line24, if the function is public. The internal loop from line6 to 21 iterates over
+everyedge e =⟨v ,w⟩oftheCFGof f,toapplyrule Jumpf ,e.Forthemodelingofblock v,thecase
+in which it represents a function call is handled in lines7 to 15, using either the summary of the
+called function or the predicate of an external call, whereas if no function call is present inv,t h e
+formal model representing its execution is generated in line17.
+3.6 Checking Contract Safety
+The safety of a public functionf ∈F +, Σf , is modeled by thesafety rule, expressed by the CHC
+⊥←C(s)∧Sf (s,a,s′,r)∧˜r /nequal0. (SafetyC,f )
+Definition 3.3 (Contract Safety).Given a contractC, its safety condition consists of the setΣC
+containing the safety rules of every public functionf ∈F +.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 16 ---
+
+15:16 R. Otoni et al.
+IfΔ⊥isemptyforagivenfunction f,thennotransactionof f canresultinanassertionerror.A
+givencontract Cissafeif,andonlyif,thesetofCHCs ΠC∪ΣC issatisfiable.Ifanassertionerrorcan
+bereachedduringtheexecution f,thenthereexistaninterpretationof CandSf thatevaluatesthe
+bodyofthesafetyruleto true,makingthesetofCHCsunsatisfiable.Conversely,iftheset ΠC∪ΣC
+is satisfiable, then there exists a first-order formulaη(s) such thatΔC |=T C(s) =⇒η(s).T h e
+formulaη(s), called asafe inductive invariant, overapproximates the states reachable through any
+sequence of transactions and proves inductively thatΣC always holds. Any formulaι(s) implied
+byasafeinductiveinvariantisacontractinvariant,i.e.,itistrueineveryreachablecontractstate.
+ForthecodeshowninFigure 1,havingthepredicates’signaturesasin RootTrA,o,thesafetyrule
+of functionoffer, Σo, and the safety condition of contractAuction, ΣA, respectively are
+⊥←A∧So∧˜r /nequal0( Σo)
+ΣA ={Σo}.
+Contract Auction has a potential vulnerability that can allow malicious users to siphon funds
+out of it, in a two-step attack using functionoffer. First, the attacker makes a bid that is smaller
+than the bidding fee, e.g., by callingoffer with msg.value = 0, leading to an underflow during the
+calculation of new_bid (line 7), which will be set to 2256−1015 + msg.value, assuming wrapping,
+i.e.,overflowandunderflow,isenabled;thetypeof uintisunsignedintegerof256bits.Thisallows
+the attacker to set themselves as the winner while sending no funds to the contract. Second, the
+attacker calls offer again, this time sending more funds than previously but still less than the
+bidding fee, causing another underflow. Since the attacker is the current winner at this point, the
+functionwillrefundthemtheirpreviousbid(lines9–13).The assertensuringthatarefundcannot
+be larger than the amount of funds gathered by the auction so far (line 10) prevents this attack.
+A common practice in the domain of smart contracts is to add assertions during development,
+withthegoalofcatchingunintendedbehaviors,buttoremovethempriortodeployment,inorder
+toreducedeploymentandexecutioncosts.Inthecaseofcontract Auction,ifthevulnerabilitywas
+not caught prior to the removal of theassert, this would leave it open to the attack described,
+depending on the semantics of integer arithmetics adopted. Since the attack relies on underflows
+happening, the satisfiability of the setΠA∪ΣA varies by language version. The newest Solidity
+version,v0.8,treatsoverflowandunderflowasinvalidoperationsbydefault,whichautomatically
+revert,makingtheattackimpossible.Usingv0.8defaultsemanticswhengeneratingthe SSA formu-
+laswillthusmaketheset ΠA∪ΣA satisfiable.2 TheSolidityversionsprecedingv0.8,whichaccount
+fortheoverwhelmingmajorityofdeployedcontracts,andthatcanbeexpectedtobeusedforasig-
+nificant number of contractsdeployedin the near future as well, since developerstend to migrate
+slowly to newer versions, have, however, wrapping behavior enabled, allowing the siphoning of
+funds.
+By integrating our verification approach into the development process, developers can catch
+not only this simple vulnerability but all vulnerabilities that can be specified using assertions,
+including documented exploits, and also check for functional properties. The checking procedure
+caneasilybeappliedduringdevelopment,sinceboththeconstructionofthesetofCHCs ΠC∪ΣC,
+for a given contractC, and the CHC solving, are fully automated, as detailed in Section4.
+3.7 CEX Production
+Therefutation, or proof of unsatisfiability, ofΠC∪ΣC proves that a specific safety rule inΣC can-
+not be satisfied, i.e.,Δ⊥is nonempty. Although our solving methodology can show satisfiability
+over unbounded executions, through the use of overapproximation, we can only represent finite
+2Solidityv0.8allowswrappingbehaviorviathe uncheckedcommand,whichenablesthesemanticsusedinolderversions.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 17 ---
+
+A Solicitous Approach to Smart Contract Verification 15:17
+refutations.Thisis,ofcourse,notapracticallimitation,sinceweareonlyinterestedinvulnerabil-
+ities that manifest themselves after a finite number of steps. The description of how a refutation
+is constructed by the CHC solver is outside of the scope of this work; instead we give here an
+overview of the refutations themselves and of how they are used in the production of CEXs.
+Arefutationisatree-shapedstructureobtainedbyanunwindingofclauses.Itsnodesarelabeled
+with clauses, with its root,v0, being labeled with a clause having⊥as head. For each predicateP
+i nt h ebo d yo fc l a u s ec of a given refutation node, we create for the said node a child labeled with
+a unique clausec′, withhead(c′) = P. The leaves of the tree are labeled with clauses containing
+no predicates in their body. In a refutation, for all pathsv0,..., vk from the root to a leaf, labeled
+with clausesc1,..., ck,i tm u s th o l dt h a t
+|=T bodyϕ(c1)(x0,x1)∧bodyϕ(c2)(x1,x2)∧... ∧bodyϕ(ck)(xk−1,xk), (DefRefPath)
+with bodyϕ(c) denoting the constraintϕof a given clausec in the general formDefClause.
+A CEX is produced from a refutation by traversing the tree and listing the nodes that refer
+to the initialization ruleInitC, the root transaction ruleRootTrC,f , and the safety ruleSafetyC,f .
+Due to the refutation’s structure, traversing its leftmost path gives us a list of nodes in which the
+first element is labeled with a safety rule, followed by zero or more elements labeled with root
+transaction rules, and the last element is a leaf labeled as an initialization rule. The conjunction
+of the clauses in the obtained list satisfiesDefRefPath and represents a trace of transactions that
+leads to an assertion error, with the children of each node modeling the contract state prior the
+transaction and the function call with specific arguments that results in the new state.
+Assuming underflow as a valid operation,ΠA∪ΣA is unsatisfiable, and thus leads to a refu-
+tation, shown in Figure3. To produce the CEX, the tree is traversed, providing us with the list
+⟨Σo ,RootTrA,o ,InitA⟩. The initial transaction in the CEX trace is the one from deployment, given
+by nodeInitA, which setsbid = 0 , cash = 0 ,a n dwinner = 0 , and is followed by the function calls
+modeled by the two other nodes. NodeRootTrA,o models the result of the first call tooffer, with
+msg.value =0 and msg.sender = 0xA1 .Node Σo modelstheresultsofthesecondcallto offer,with
+msg.value =1 and msg.sender = 0xA2 , which results in an assertion error.
+4 IMPLEMENTATION
+Our approach is implemented inside the SMTChecker [2] component of the Solidity compiler
+solc 3 [22],aspartofanongoingcollaborationwiththeengineersoftheEthereumFoundation.The
+implementation, called Solicitous, consists of the CHC model checking engine of SMTChecker.
+4.1 Toolchain Integration
+The Solicitous functionality can be enabled by simply addingpragma experimental SMTChecker
+directly into the source file, prior to the compilation. If enabled, the compiler provides the con-
+tract’s CFG to Solicitous, which produces the CHC modelΠC ∪ΣC, following Algorithm1 for
+ΠC and SafetyC,f for ΣC. The CHC model is then provided to Spacer [40], the IC3 [11] engine of
+theZ3[ 18]solver,forchecking.Incaseanassertionerrorisdetected,Solicitousprovidesatrans-
+actiontraceasawitnesstotheerror,whichcanbeeasilyvalidatedbythedeveloper.Anoverview
+o fS o l i c i t o u sc a nb es e e ni nF i g u r e4.
+4.2 Modeling Details
+The modeling of control flow structures such as conditionals and loops is not restricted by
+rule Jumpf ,e, following the topology of the CFG provided. The types of all variables in the CHC
+3Available athttps://github.com/ethereum/solidity/releases.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 18 ---
+
+15:18 R. Otoni et al.
+Fig.3. Refutationtreefortheset ΠA∪ΣA.Besidesitslabel,eachnodeisannotatedwithatuplecontaining
+the head of the referenced clause and the current value of relevant variables. The values0xA1 and 0xA2
+represent two Ethereum addresses:B1 = 2256−1015 andB2 = 2256−1015 +1.
+modeldirectlyreflectstheirsourcecodeequivalents,withaddressesbeingtreatedasuninterpreted
+symbols and the unique names of the variables being derived from the CFG structure.
+Inadditiontogeneralfunctions,Solidityhastwospecialfunction-likestructures: modifiersand
+constructors. A modifier is a code fragment that envelops a number of selected functions’ bodies.
+In Solicitous, modifiers are not modeled separately, but are instead inlined to the functions they
+modify. A constructor contains the initialization procedure executed during the deployment of
+a contract. Constructors are used in the definition ofI(s), where variables are given either an
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 19 ---
+
+A Solicitous Approach to Smart Contract Verification 15:19
+Fig. 4. Solicitous module inside the Solidity compiler solc.
+explicit initial value or the default initial value of their type. In contracts that inherit base classes,
+theinheritanceorderisobtainedbytheSoliditycompilerusingtheC3linearization[ 6],witheach
+constructor being executed exactly once. In Solicitous, the entire deployment procedure, which
+might include state variables’ initialization and inheritance linearization, is inlined into a single
+constructor function.
+4.3 Current Scope
+To the best of our knowledge, no verification tool targeting Solidity supports the complete range
+of language features, with all tools working on a best-effort basis. Solicitous currently supports
+a large working subset of Solidity, including the complex control flow and arithmetic operators,
+excluding exponentiation, integers of all available sizes, Boolean variables, arrays, mappings’ as-
+signment and access, and inheritance. Strings and structs are currently not supported, and their
+occurrences inϕare replaced by nondeterministic operations to maintain soundness. Continuous
+support in terms of both language features and versions is a goal of the Ethereum Foundation,
+with the supported subset of language expected to grow in the future.
+5 EXPERIMENTS
+We performed large-scale experiments to evaluate both the precision and efficiency of our ap-
+proach, as well as the current support of language features offered by our implementation. The
+evaluation was done in a fully automated fashion [61], enabling easy replication by interested
+third parties.
+5.1 Benchmarks
+Our benchmarks consist of real-world contracts deployed on the Ethereum blockchain over a pe-
+riodof27months.Wegatheredallcontractdeploymenttransactionspresentfromblock7million,
+mined on January 2, 2019, to block 12 million, mined on March 8, 2021, and queried the Ether-
+scanblocke xplor er[20]for theirrespectivesourcecodes.We obtainedthesourcecodeof224,186
+contracts, of which 73,614 are unique: 355 v0.8, 2,617 v0.7, 16,981 v0.6, 25,306 v0.5, and 28,355 of
+versions older than v0.5.
+Inourexperimentsweusedonlycontractscontaining assertstatements,whichwereselectedin
+twocomplementaryways.Thefirstwaywastosimplyselectcontractsalreadycontainingasserts,
+with these contracts being used as they were deployed. The second way involved contracts con-
+tainingonlyassertsthatwerecommented,withthesecontractshavingtheirassertsuncommented.
+Commentedassertsareofinterestbecausedevelopersmighthavecommentedthembeforedeploy-
+ment to reduce deployment and execution costs, believing them to always hold. In total, we used
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 20 ---
+
+15:20 R. Otoni et al.
+22,446 contracts in our evaluation: 38 v0.8, including 61 asserts, 870 v0.7, including 1,110 asserts,
+9,136 v0.6, including 11,114 asserts, and 12,402 v0.5, including 20,912 asserts; older versions were
+not included due to lack of tool support. All benchmarks are publicly available.4
+5.2 Approaches Compared Against
+We compare Solicitous against three publicly available tools suitable for automated verification
+ofSolidityassertions:SRI’sSolc-Verify[ 31,32]andMicrosoft’sVeriSol[ 66],whichverifySolid-
+ity source code, and ConsenSys’ Mythril [17], which verifies EVM bytecode. To the best of our
+knowledge, these are the only tools with which an automated comparison is possible. We consid-
+ered two other tools for comparison, namely Zeus [38] and SAFEVM [1], but Zeus is not publicly
+available and SAFEVM only supports Solidity v0.4.
+Of the selected tools, Solicitous, Solc-Verify, and VeriSol can produce safe inductive invari-
+ants and thus establish contract safety. Mythril, however, is a purely bounded checking engine,
+beingonlycapableofverifyinguptoasetnumberoftransactionsaftercontractdeployment;byde-
+fault,adepthofthreetransactionsisconsidered.Giventhis,Mythrilcanneverensuresafety,but
+can only report unsafe or inconclusive results. Despite these limitations, Mythril is well known
+inthesmartcontractscommunityforhavinggoodsupportforlanguagefeatures,andwechooseit
+to serve as the gold standard for the language support metric. Regarding CEX production, Solici-
+touscanproduceCEXsofarbitrarylength,reportingassertionerrorsthatcanhappenatanypoint
+during the lifecycle of a contract, whereas VeriSol and Mythril can produce CEXs only up to
+givenlength,andSolc-VerifydoesnotproduceCEXsatall;VeriSolhasahybridapproach,first
+attemptingtoestablishunboundedsafety,andifthatisnotsuccessful,itperformsaboundedcheck.
+ThefeaturesimplementedinSolicitousvarybylanguageversion,withthedescriptioninSec-
+tion4.3reflectingthecurrentstatusofthev0.8implementation.Thesupportforlanguagefeatures
+issmallerforpreviousversions,withthev0.5andv0.6implementationsnotproducingCEXs.This
+variation between versions is assumed to also hold for the other tools. Solicitous supports the
+fullrangeofSolidityversionsfromv0.5tov0.8,asdoesMythril,butSolc-Verifyisrestrictedto
+v0.5, v0.7, and v0.8, whereas VeriSol only supports v0.5. We relied on Z3 4.8.10 as the back end
+for all tools and set their encoding to modular arithmetic mode to properly capture the behavior
+of arithmetic types.
+5.3 Comparative Analysis
+The summary of our results can be seen in Table1, with the number of benchmarks available for
+eachtoolbeingderivedfromtheSolidityversionsitsupports.AbreakdownofresultsperSolidity
+version can be seen in Table2. Safe contracts are those for which all asserts are proved safe by
+safeinductiveinvariants.UnsafecontractsarethoseforwhichaCEXwasproduced.Inconclusive
+results arise when the tool fails to either establish safety or produce a CEX. The timeout for each
+individual tool execution is 60 seconds. The difference between an inconclusive result and a time-
+outisthatintheformercasethetoolterminatessuccessfullybutisunabletoclassifythecontract,
+whereasinthelattercasetheprocessrunningthetooliskilleduponreachingthetimelimit;inthe
+occurrence of a timeout, a developer can decide to run the tool for longer, which is not applicable
+for inconclusive results, arising due to fundamental limitations of the tool’s approach. Crashes
+happenwhenlanguageelementsnothandledproperlybythetoolarepresentinthecontract,e.g.,
+inlined assembly code. A contract is considered verified if it is classified as either safe or unsafe.
+Solicitous was able to guarantee one order of magnitude more contracts to be safe, in com-
+parisonwithSolc-VerifyandVeriSol.Intermsofcatchingassertionerrors,Solicitouswasthe
+4Available by cloning the Git repository:https://scm.ti-edu.ch/repogit/verify-solidity-contracts.git.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 21 ---
+
+A Solicitous Approach to Smart Contract Verification 15:21
+Table 1. Summary of Experimental Results
+Solicitous ( SOL) Solc-Verify ( SV) VeriSol ( VS) Mythril ( M)
+Benchmarks 22,446 13,310 12,402 22,446
+Safe 6,651 103 201 0
+Unsafe 8 0 9 21
+Inconclusive 2,970 5,601 230 728
+Timeout 9,058 3,163 4,032 19,511
+Tool crash 3,759 4,443 7,930 2,186
+Verified ∼29% ∼0.7% ∼1% ∼0.09%
+The best results are highlighted in bold.
+Table 2. Experimental Results Detailed per Solidity Version
+(a) Version 0.5, totaling 12,402 instances
+SOL SV VS M
+Safe 3,689 95 201 0
+Unsafe 0 0 9 13
+Inconclusive 2,383 5,327 230 279
+Timeout 4,101 3,045 4,032 9,935
+Tool crash 2,229 3,935 7,930 2,175
+Verified ∼29% ∼0.7% ∼1% ∼0.1%
+(b) Version 0.6, totaling 9,136 instances
+SOL SV VS M
+Safe 2,877 –– 0
+Unsafe 0 – – 7
+Inconclusive 583 – – 413
+Timeout 4,159 – – 8,706
+Tool crash 1,517 – – 10
+Verified ∼31% –– ∼0.07%
+(c) Version 0.7, totaling 870 instances
+SOL SV VS M
+Safe 72 8– 0
+Unsafe 7 0– 1
+Inconclusive 4 268 – 35
+Timeout 775 118 – 833
+Tool crash 12 476 – 1
+Verified ∼9% ∼0.9% – ∼0.1%
+(d) Version 0.8, totaling 38 instances
+SOL SV VS M
+Safe 13 0–0
+Unsafe 1 0–0
+Inconclusive 0 6 – 1
+Timeout 23 0 – 37
+Tool crash 1 32 – 0
+Verified ∼36% 0% – 0%
+SOL, SV,VS,a n dMrespectively stand for Solicitous, Solc-Verify, VeriSol, and Mythril. A dash
+means that the corresponding tool does not support the specific Solidity version. The best results are
+highlighted in bold.
+mostperformanttoolfortheversionsinwhichitproducesCEXs,v0.7andv0.8,withMythrilhav-
+ing the best result overall, probably due to the large percentage of instances of versions 0.5 and
+0.6. The large number of benchmarks that lead to an inconclusive result or a timeout, among all
+tools,indicatesthehighlynontrivialnatureofsmartcontractsverification.Regardingtoolcrashes,
+Mythrilhasshownitselftobethemorestabletool,asexpected,withSolicitoushavingtheleast
+amount of crashes among the tools capable of unbounded verification.
+To compare the performance of the tools we gathered the runtimes of the executions that
+produced safe inductive invariants. The results are summarized in Figure5. Solicitous was able
+to verify more than 4,000 contracts in less than 10 seconds, and more than 6,000 in less than
+30 seconds,which highlights its applicabilityfor contractdevelopers.Solc-Verify’s runtimes are
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 22 ---
+
+15:22 R. Otoni et al.
+Fig. 5. Comparison of number of contracts classified as safe by allocated time.
+also distributed throughout the time axis, with most of the 103 contracts classified as safe being
+donesoinlessthan40seconds.VeriSolachievedallofits201saferesultsinlessthan10seconds.
+The fact that the majority of the contracts were classified as safe in less than half the allocated
+time indicates that, for all tools, practical results can be achieved with small timeouts. We can
+also conclude that increasing the timeout can be beneficial for both Solicitous and Solc-Verify
+but may not be for VeriSol. Given the positive results, aligned with the practical nature of the
+benchmarks, Solicitous stands as a valuable tool for Solidity developers.
+5.4 Manual Inspection and Vulnerabilities Found
+To understand the types of vulnerabilities found by each tool and the contracts in which they
+occur,wemanuallyinspectedall38contractsthatwereclassifiedasunsafeinourexperiments.In
+addition, we also inspected all v0.8 contracts classified as safe by Solicitous, to understand how
+complex are the contracts for which Solicitous can ensure safety.
+OftheeightcontractsclassifiedasunsafebySolicitous,fivearegovernancecontractsbasedon
+ERC20, one is a token exchange contract based on ERC20 and ERC165, one is token sale contract,
+and one is a voting contract. These contracts have 584 lines of code on average, with the small-
+est having 97 lines of code and the largest having 1,325 lines of code. The vulnerabilities found
+are caused by reentrant calls, affecting one contract, overflow, also affecting one contract, and un-
+expected inputs, affecting the remaining six contracts. Regarding the assertion failures caused by
+unexpectedinputs,oneissimplyduetousing assertforinputvalidationinsteadof require,oneis
+acallbythecontractownertoafunctioncontainingthe selfdestructstatement,whichisguarded
+by assert(balance >0 ) ,withtheimplicitassumptionbeingthattheownerwilltransferallfunds
+from the contract before making such a call, and four are asserting properties on values returned
+from calls to external contracts. The vulnerabilities caused by unexpected inputs, although less
+severe, are still problematic, since they lead to execution fees not being refunded depending on
+the Solidity version being used.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 23 ---
+
+A Solicitous Approach to Smart Contract Verification 15:23
+Of the nine contracts classified as unsafe by VeriSol, seven are governance contracts based on
+ERC20, one is a token sale contract, and one is a simple token transfer contract. These contracts
+have 229 lines of code on average, with the smallest having 37 lines of code and the largest hav-
+ing 397 lines of code. The vulnerabilities found are caused by overflow, affecting five contracts,
+unexpectedinputs,affectingtwocontracts,andassertinga transfer statement,alsoaffectingtwo
+contracts. Both assertions failures caused by unexpected inputs are due to usingassert for input
+validation instead ofrequire. The transferring of funds can fail for various reasons pertaining to
+the target address and should thus be avoided.
+Ofthe21contractsclassifiedasunsafebyMythril,4aregovernancecontractsbasedonERC20,
+4 are token sale contracts, 2 are token time lock contracts, 4 are wallet management contracts, 2
+are airdrop contracts, 3 are logging contracts, which store hashes associated with timestamps, 1
+is a signature contract, and 1 is a simple contract that delegates calls to a specified address. These
+contracts have 390 lines of code on average, with the smallest having 23 lines of code and the
+largest having 990 lines of code. The vulnerabilities found are caused by overflow, affecting 13
+contracts, unexpected inputs, affecting 7 contracts, and unexpected branch execution, affecting 1
+contract. The assertion failures caused by unexpected inputs are due to validation of functions’
+inputs, two occurrences, and owner privileges checking, five occurrences. The assertion failure
+causedbyanunexpectedbranchexecutionconsistsofan assert(false)statementinapartofthe
+code that should not be reachable.
+Of the 13 v0.8 contracts classified as safe by Solicitous, 9 are governance contracts based on
+ERC20, 2 are token exchange contracts based on ERC20, ERC165, and ERC1363, 1 is a betting
+contract, and 1 is a vesting contract. These contracts have 565 lines of code on average, with the
+smallest having 233 lines of code and the largest having 721 lines of code. An interesting point is
+that three contracts contain comments stating that they were independently audited.
+6 RELATED WORK
+Thereismuchinterestinformallyverifyingsmartcontracts.WithEthereumbeingoneofthemost
+used platforms for smart contract applications currently, most verification works target either
+EVM bytecode, which is deployed directly on the blockchain, or Solidity source code, which is
+compiled to EVM bytecode. Verification approaches vary in both their scope and the manner in
+whichtheyarecarriedout.Thescoperangesfromthecheckingofspecificvulnerabilities,usually
+selectedfromamonghigh-profiledocumentedexploits,totheuseofdifferentformsofspecification
+languages, be they code assertions, design patterns, or behavioral descriptions. The manner goes
+from fully automated verification, aimed at developers, to manually intensive checking, usually
+intended to be used as an auditing aid.
+6.1 Automated Verification of Specific Vulnerabilities
+Oyente [42] is one of the pioneers in the field, using symbolic execution of EVM bytecode, un-
+derpinned bysatisfiability modulo theories (SMT)solving, to check for common pre-defined
+vulnerabilities.Maian[ 50]usessymbolicexecutiontocheckforspecifictypesoftracevulnerabil-
+ities in EVM bytecode, i.e., vulnerabilities that manifest themselves over many transactions, and
+alsoreliesonSMTsolving.Manticore[ 47]isbasedonasymbolicexecutionengineforEVMthat
+searchesforpre-definedvulnerabilitiesusingSMTsolving.Slither[ 21]isastaticanalysisframe-
+work for the verification of Solidity contracts containing several vulnerability detectors based on
+bounded model checking. Ethainter [12] is a static analysis tool focused on tainted information
+detection on EVM bytecode; it relies on Datalog and can catch vulnerabilities such as free access
+to a contract’sselfdestruct instruction. The issue of smart contract gas consumption, i.e., the
+payment of fees for the execution of contracts, and its related vulnerabilities, is considered in the
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 24 ---
+
+15:24 R. Otoni et al.
+work of Marescotti et al. [43], where gas consumption estimation is tackled via SMT solving. An
+approach aimed at preventing vulnerabilities from being introduced in the first is place is that
+of Scilla [58], an alternative programming language based on System F [53] built with contract
+safety as a principal concern. Scilla’s type system prevents a number of runtime vulnerabilities
+from being implemented, and the language is accompanied by a framework for static analyses ca-
+pable of checking specific properties, including the estimation of gas consumption. In contrast to
+theworksmentionedpreviously,however,ScilladoesnottargetEthereum,beingusedinsteadin
+the Zilliqa platform [63].
+Comparedtoourapproach,thesetechniquesarerestrictedintermsofthescopeoftheirverifica-
+tion. Solicitous differs from them by not constraining the verification to pre-defined properties,
+allowing developers instead to check any properties that can be expressed via code assertions.
+6.2 Automated Verification Using Specification Languages
+AverificationframeworkbasedonF*[ 60]asanintermediarylanguage,enablingthetranslationof
+both EVM and Solidity code to F* and the subsequent checking of error patterns via SMT solving,
+is proposed in the work of Bhargavan et al. [7]. It allows for the definition of different patterns in
+F* but lacks support for many important language features, such as loops. Securify [64]e n c o d e s
+EVM bytecode into Datalog and checks for defined bytecode patterns, with a set of patterns be-
+ing pre-defined, and a specification language being provided for the definition of additional ones.
+EthBMC[ 26]isaboundedmodelcheckerbasedonSMTsolvingtargetingEVMbytecode.Itcande-
+fineaprecisemodelofacontract’smemoryandiscapableofcheckingasetofrelevantproperties,
+includingaccesstothe selfdestructinstruction.Extensionofthecheckingcapabilitiesispossible
+byencodingadditionalpropertiesasconstraintstobechecked.Zeus[ 38]isaframeworktocheck
+the correctness and fairness of smart contracts targeting the Ethereum or Fabric [4] blockchain
+platforms,withafairnessspecificationlanguagebeingdefined,fromwhichassertionsareinjected
+into the source code prior to verification. It translates high-level source code into LLVM [41] bit-
+code,fromwhichCHCsaregeneratedanddischargedtoasolver,usingeithertheSeaHorn[ 29]or
+SMACK[15]modelcheckers.SAFEVM[ 1]translatesEVMbytecodetoCandthenusesCverifiers
+tocheckpropertiessuchasinvalidarrayaccessanddivisionbyzero,aswellasassertionviolations.
+eThor [57] is a static analysis tool targeting EVM bytecode. It abstracts the bytecode into CHCs
+via its HoRSt framework and uses reachability checking to verify the absence of vulnerabilities
+suchasreentrancy.Itcanalsocheckassertionfailuresbyverifyingthereachabilityofthe INVALID
+EVM instruction. SmartPulse [59] allows for the checking of safety and liveness properties in
+Solidity contracts. The desired properties need to be specified in the SmartLTL language and be
+providedtoSmartPulsetogetherwiththecontract’ssourcecodeandamodeloftheenvironment
+inwhichitisexpectedtooperate.SmartPulseinstrumentsthecontract’scodebasedontheprop-
+erties specified, translates it to the Boogie intermediary language, and then performs verification
+based oncounter-example guided abstraction refinement (CEGAR).
+Thethreetoolsusedforcomparisoninourevaluationalsofallinthiscategory.Solc-Verify[ 31,
+32] translates Solidity source code to the Boogie intermediary language and then generates veri-
+fication conditions that can be discharged to SMT solvers. In addition to checking for issues such
+as overflow and underflow, and assertion violations, it provides support for annotations that can
+be added to the code to complement assertions. VeriSol [66] also translates Solidity source code
+totheBoogieintermediarylanguage,checkingassertionviolationsfirstinanunboundedmanner
+and, if that does not yield a result, in a bounded fashion. Mythril [17] is a tool capable of sym-
+bolic execution of EVM bytecode to check assertion violations and some specific properties. It is
+potentiallyunsound,sinceitreliessolelyonboundedanalysisoveragivennumberoftransactions,
+leaving undisclosed bugs that happen only after extended use of the contract. In contrast to our
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 25 ---
+
+A Solicitous Approach to Smart Contract Verification 15:25
+approach,thesetechniquestendtorelyonexistingframeworks,e.g.,Boogie,andprovideweaker
+guarantees, e.g., Mythril.
+The fundamental problem that all cited tools attempt to tackle, that of verifying that a contract
+complies with a user-made specification, is also the target of Solicitous. The difference here
+comes from how the problem is approached. The cited works all rely on indirect representation
+in one way or another, even when CHCs are involved, as is the case of Zeus and eThor, whereas
+Solicitous models the contracts directly in the formalism suitable for solving.
+6.3 Manually Supported Verification
+K[ 55] is a semantic framework that has specific support for EVM [34], as well as Solidity [25]
+and Vyper [24], but is time consuming and difficult for non-expert users to interact with, since
+it relies on manual intervention for verification. Deductive verification using Why3 is proposed
+in the work of Nehaï and Bobot [49]. This approach involves crafting and verifying smart con-
+tracts in Why3’s language, WhyML, and then compiling them to EVM, but it was evaluated only
+on a single case study. VerX [52] verifies functional properties of Solidity contracts written us-
+ing its own specification language; it uses SMT solving and has a certain degree of push-button
+automation but may require user input during the verification. The cited tools differ fundamen-
+tallyfromSolicitousbyrequiringhumaninterventionduringtheverificationprocess,inaddition
+to the specification of properties. Compared to our approach, these techniques have the obvious
+drawback of not being fully automated, with their target audience comprising mainly of highly
+specialized users, and should thus be considered orthogonal.
+7 CONCLUSION
+In this article we presented a novel approach to the automated verification of smart contracts,
+called direct modeling, which allows us to bypass intermediary steps commonly found in current
+verificationapproaches.OurapproachisinstantiatedtotheSoliditylanguageandtargetstheCHC
+formalism,leadingtoCHCmodelsthat(i)formallycapturethesemanticfeaturesspecificofsmart
+contracts, (ii) enable efficient fully automated verification of contracts’ properties, and (iii) can
+directly exploit powerful CHC solvers for the production of both safe inductive invariants and
+CEXs.WeimplementedourapproachinSolicitous,theCHCmodelcheckingengineoftheSolid-
+itycompiler’sformalverificationmoduleSMTChecker.Anextensiveevaluationinvolving22,446
+real-world contracts specifying in total 33,197 properties was performed, comparing Solicitous
+againstthreestate-of-the-arttools.Theresultsobtaineddemonstratethebenefitsofourapproach,
+with an order of magnitude improvement in the percentage of verified contracts. In light of our
+evaluation, we believe that our approach represents an effective and highly promising avenue for
+the verification of smart contracts.
+Interesting directions for future research include (i) the further enhancement of the modeling,
+(ii) validation of the verification, and (iii) instantiation to other languages. For the first direction,
+enhancements could be made by considering both known external code during the verification,
+e.g., a call to a previously deployed contract written by the same development team, in order to
+increaseprecision,andthegasconsumptionofthecontract’sfunctions,topredicttheirexecution
+fees. For the second direction, we envision lightweight correctness certificates that can be used
+to independently and automatically validate the safety of smart contracts, with their practical
+goal being to provide assurances to third parties about the contracts they are interacting with.
+Concretely,suchcertificateswouldvalidateresultsofunsatisfiabilityforCHCsolvers,inasimilar
+mannertowhatisalreadydonewithsolversfor Booleansatisfiability(SAT) [67]andSMT[ 51].
+For the third direction, our approach could be instantiated to other languages for smart contracts
+development, to investigate its generality and extend its practical application.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 26 ---
+
+15:26 R. Otoni et al.
+ACKNOWLEDGMENTS
+The authors would like to thank Enrique Fynn and Fernando Pedone for their kind assistance in
+gathering the initial batch of Ethereum addresses for the contracts used in our experiments.
+REFERENCES
+[1] ElviraAlbert,JesúsCorreas,PabloGordillo,GuillermoRomán-Díez,andAlbertRubio.2019.SAFEVM:Asafetyverifier
+for Ethereum smart contracts. InProceedings of the 28th ACM SIGSOFT International Symposium on Software Testing
+and Analysis. 386–389.
+[2] Leonardo Alt and Christian Reitwiessner. 2018. SMT-based verification of Solidity smart contracts. InProceedings of
+the 8th International Symposium on Leveraging Applications of Formal Methods. 376–388.
+[3] Merlinda Andoni, Valentin Robu, David Flynn, Simone Abram, Dale Geach, David Jenkins, Peter McCallum, and
+Andrew Peacock. 2019. Blockchain technology in the energy sector: A systematic review of challenges and opportu-
+nities.Renewable and Sustainable Energy Reviews100 (2019), 143–174.
+[4] Elli Androulaki, Artem Barger, Vita Bortnikov, Christian Cachin, Konstantinos Christidis, Angelo De Caro, David
+Enyeart, et al. 2018. Hyperledger fabric: A distributed operating system for permissioned blockchains. InProceedings
+of the 13th EuroSys Conference. Article 30, 15 pages.
+[5] Nicola Atzei, Massimo Bartoletti, and Tiziana Cimoli. 2017. A survey of attacks on Ethereum smart contracts SoK. In
+Proceedings of the 6th International Conference on Principles of Security and Trust. 164–186.
+[6] Kim Barrett, Bob Cassels, Paul Haahr, David A. Moon, Keith Playford, and P. Tucker Withington. 1996. A monotonic
+superclass linearization for Dylan. InProceedings of the 11th ACM SIGPLAN Conference on Object-Oriented Program-
+ming, Systems, Languages, and Applications. 69–82.
+[7] Karthikeyan Bhargavan, Antoine Delignat-Lavaud, Cédric Fournet, Anitha Gollamudi, Georges Gonthier, Nadim
+Kobeissi,NataliaKulatova,etal.2016.Formalverificationofsmartcontracts.In Proceedingsofthe2016ACMWorkshop
+on Programming Languages and Analysis for Security. 91–96.
+[8] Nikolaj Bjørner, Arie Gurfinkel, Ken McMillan, and Andrey Rybalchenko. 2015. Horn clause solvers for program
+verification. InFields of Logic and Computation II. Lecture Notes in Computer Science, Vol. 9300. Springer, 24–51.
+[9] AndreasBlassandYuriGurevich.1987.Existentialfixed-pointlogic.In ComputationTheoryandLogic .Springer,20–36.
+[10] Martin Blicha, Antti E. J. Hyvärinen, Matteo Marescotti, and Natasha Sharygina. 2020. A cooperative parallelization
+approach for property-directedk-induction. InProceedings of the 21st International Conference on Verification, Model
+Checking, and Abstract Interpretation. 270–292.
+[11] Aaron R. Bradley. 2011. SAT-based model checking without unrolling. InProceedings of the 12th International Confer-
+ence on Verification, Model Checking, and Abstract Interpretation. 70–87.
+[12] Lexi Brent, Neville Grech, Sifis Lagouvardos, Bernhard Scholz, and Yannis Smaragdakis. 2020. Ethainter: A smart
+contract security analyzer for composite vulnerabilities. InProceedings of the 41st ACM SIGPLAN Conference on Pro-
+gramming Language Design and Implementation. 454–469.
+[13] Vlada Brilliantova and Thomas Wolfgang Thurner. 2019. Blockchain and the future of energy.Technology in Society
+57 (2019), 38–45.
+[14] Vitalik Buterin. 2013. Ethereum: A Next-Generation Smart Contract and Decentralized Application Platform. Re-
+trieved October 6, 2022 fromhttps://ethereum.org/en/whitepaper.
+[15] MontgomeryCarter,ShaoboHe,JonathanWhitaker,ZvonimirRakamarić,andMichaelEmmi.2016.SMACKsoftware
+verificationtoolchain.In Proceedingsofthe38thIEEE/ACMInternationalConferenceonSoftwareEngineering .589–592.
+[16] CHC Competition. 2021. CHC Comp: Report on the 2021 Edition. Retrieved October 6, 2022 fromhttps://chc-comp.
+github.io/2021/presentation.pdf.
+[17] GitHub. 2021. ConsenSys/Mythril. Retrieved October 6, 2022 fromhttps://github.com/ConsenSys/mythril.
+[18] Leonardo De Moura and Nikolaj Bjørner. 2008. Z3: An efficient SMT solver. InProceedings of the 14th International
+Conference on Tools and Algorithms for the Construction and Analysis of Systems. 337–340.
+[19] Benjamin Egelund-Müller, Martin Elsman, Fritz Henglein, and Omri Ross. 2017. Automated execution of financial
+contracts on blockchains.Business & Information Systems Engineering59, 6 (2017), 457–467.
+[20] Etherscan.2021.Etherscan—TheEthereumBlockchainExplorer.RetrievedOctober6,2022from https://etherscan.io/.
+[21] Josselin Feist, Gustavo Grieco, and Alex Groce. 2019. Slither: A static analysis framework for smart contracts. In
+Proceedings of the 2nd International Workshop on Emerging Trends in Software Engineering for Blockchain. 8–15.
+[22] GitHub. 2021. Ethereum/solidity. Retrieved October 6, 2022 fromhttps://github.com/ethereum/solidity.
+[23] Ethereum Foundation. 2021. Retrieved October 6, 2022 fromhttps://solidity.readthedocs.io.
+[24] GitHub. 2018. Kframework/vyper-semantics. Retrieved October 6, 2022 fromhttps://github.com/kframework/vyper-
+semantics.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 27 ---
+
+A Solicitous Approach to Smart Contract Verification 15:27
+[25] GitHub. 2019. Kframework/solidity-semantics. Retrieved October 6, 2022 from https://github.com/kframework/
+solidity-semantics.
+[26] JoelFrank,CorneliusAschermann,andThorstenHolz.2020.ETHBMC:Aboundedmodelcheckerforsmartcontracts.
+In Proceedings of the 29th USENIX Security Symposium. 2757–2774.
+[27] William J. Gordon and Christian Catalini. 2018. Blockchain technology for healthcare: Facilitating the transition to
+patient-driven interoperability.Computational and Structural Biotechnology Journal16 (2018), 224–230.
+[28] Arie Gurfinkel and Nikolaj Bjørner. 2019. The science, art, and magic of constrained horn clauses. InProceedings of
+the 21st International Symposium on Symbolic and Numeric Algorithms for Scientific Computing. 6–10.
+[29] Arie Gurfinkel, Temesghen Kahsai, Anvesh Komuravelli, and Jorge A. Navas. 2015. The SeaHorn verification frame-
+work. InProceedings of the 27th International Conference on Computer Aided Verification. 343–361.
+[30] ArieGurfinkel,SharonShoham,andYakirVizel.2018.Quantifiersondemand.In Proceedingsofthe16thInternational
+Symposium on Automated Technology for Verification and Analysis. 248–266.
+[31] Ákos Hajdu and Dejan Jovanovic. 2020. SMT-friendly formalization of the solidity memory model. InProceedings of
+the 29th European Symposium on Programming. 224–250.
+[32] Ákos Hajdu and Dejan Jovanovic. 2020. Solc-verify: A modular verifier for solidity smart contracts. InProceedings of
+the 11th International Conference on Verified Software: Theories, Tools, and Experiments. 161–179.
+[33] Hedgeweek. 2020. Ethereum was the most traded cryptocurrency in Q3 2020. Hedgeweek. Retrieved October
+6, 2022 fromhttps://www.hedgeweek.com/2020/11/11/292088/ethereum-was-most-traded-cryptocurrency-q3-2020-
+11m-average-daily-transactions.
+[34] EverettHildenbrandt,ManasviSaxena,XiaoranZhu,NishantRodrigues,PhilipDaian,DwightGuth,BrandonMoore,
+et al. 2018. KEVM: A complete semantics of the Ethereum virtual machine. InProceedings of the 31st IEEE Computer
+Security Foundations Symposium. 204–217.
+[35] C. A. R. Hoare. 1969. An axiomatic basis for computer programming.Communications of the ACM12, 10 (1969), 576–
+580.
+[36] Kryštof Hoder and Nikolaj Bjørner. 2012. Generalized property directed reachability. InProceedings of the 15th Inter-
+national Conference on Theory and Applications of Satisfiability Testing. 157–171.
+[37] Temesghen Kahsai, Philipp Rümmer, Huascar Sanchez, and Martin Schäf. 2016. JayHorn: A framework for verifying
+Java programs. InProceedings of the 28th International Conference on Computer Aided Verification. 352–358.
+[38] Sukrit Kalra, Seep Goel, Mohan Dhawan, and Subodh Sharma. 2018. ZEUS: Analyzing safety of smart contracts. In
+Proceedings of the 25th Annual Network and Distributed System Security Symposium. 15.
+[39] Anvesh Komuravelli, Nikolaj Bjørner, Arie Gurfinkel, and Kenneth L. McMillan. 2015. Compositional verification of
+procedural programs using Horn clauses over integers and arrays. InProceedings of the 15th Conference on Formal
+Methods in Computer-Aided Design. 89–96.
+[40] Anvesh Komuravelli, Arie Gurfinkel, and Sagar Chaki. 2016. SMT-based model checking for recursive programs.For-
+mal Methods in System Design48, 3 (2016), 175–205.
+[41] Chris Lattner and Vikram Adve. 2004. LLVM: A compilation framework for lifelong program analysis and transfor-
+mation. InProceedings of the International Symposium on Code Generation and Optimization. 12.
+[42] Loi Luu, Duc-Hiep Chu, Hrishi Olickel, Prateek Saxena, and Aquinas Hobor. 2016. Making smart contracts smarter.
+In Proceedings of the 2016 ACM SIGSAC Conference on Computer and Communications Security. 254–269.
+[43] Matteo Marescotti, Martin Blicha, Antti E. J. Hyvärinen, Sepideh Asadi, and Natasha Sharygina. 2018. Computing
+exactworst-casegasconsumptionforsmartcontracts.In Proceedingsofthe8thInternationalSymposiumonLeveraging
+Applications of Formal Methods. 450–465.
+[44] Matteo Marescotti, Arie Gurfinkel, Antti E. J. Hyvärinen, and Natasha Sharygina. 2017. Designing parallel PDR. In
+Proceedings of the 17th Conference on Formal Methods in Computer-Aided Design. 156–163.
+[45] MatteoMarescotti,RodrigoOtoni,LeonardoAlt,PatrickEugster,AnttiE.J.Hyvärinen,andNatashaSharygina.2020.
+Accurate smart contract verification through direct modelling. InProceedings of the 9th International Symposium on
+Leveraging Applications of Formal Methods. 178–194.
+[46] Tian Min, Hanyi Wang, Yaoze Guo, and Wei Cai. 2019. Blockchain games: A survey. InProceedings of the 2019 IEEE
+Conference on Games.1 – 8 .
+[47] Mark Mossberg, Felipe Manzano, Eric Hennenfent, Alex Groce, Gustavo Grieco, Josselin Feist, Trent Brunson, and
+ArtemDinaburg.2019.Manticore:Auser-friendlysymbolicexecutionframeworkforbinariesandsmartcontracts.In
+Proceedings of the 34th IEEE/ACM International Conference on Automated Software Engineering. 1186–1189.
+[48] SatoshiNakamoto.2009.Bitcoin:APeer-to-PeerElectronicCashSystem.RetrievedOctober6,2022from http://bitcoin.
+org/bitcoin.pdf.
+[49] Zeinab Nehaï and François Bobot. 2020. Deductive proof of industrial smart contracts using Why3. InProceedings of
+the Formal Methods 2019 International Workshops. 299–311.
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.
+
+
+--- PAGE 28 ---
+
+15:28 R. Otoni et al.
+[50] Ivica Nikolić, Aashish Kolluri, Ilya Sergey, Prateek Saxena, and Aquinas Hobor. 2018. Finding the greedy, prodigal,
+and suicidal contracts at scale. InProceedings of the 34th Annual Computer Security Applications Conference. 653–663.
+[51] Rodrigo Otoni, Martin Blicha, Patrick Eugster, Antti E. J. Hyvärinen, and Natasha Sharygina. 2021. Theory-specific
+proof steps witnessing correctness of SMT executions. InProceedings of the 58th ACM/IEEE Design Automation Con-
+ference. 541–546.
+[52] Anton Permenev, Dimitar Dimitrov, Petar Tsankov, Dana Drachsler-Cohen, and Martin Vechev. 2020. VerX: Safety
+verification of smart contracts. InProceedings of the 2020 IEEE Symposium on Security and Privacy. 1661–1677.
+[53] John C.Reynolds. 1974.Towards a theory of typestructure. InProgramming Symposium, Proceedings ColloqueSur La
+Programmation. 408–423.
+[54] Alfonso D. D. M. Rius and Eamonn Gashier. 2020. Smart derivatives: On-chain forwards for digital assets. InProceed-
+ings of the 9th International Symposium on Leveraging Applications of Formal Methods. 195–211.
+[55] Grigore Roşu and Traian Florin Şerbănuţă. 2010. An overview of thek semantic framework.Journal of Logic and
+Algebraic Programming79, 6 (2010), 397–434.
+[56] S.RouhaniandR.Deters.2019.Security,performance,andapplicationsofsmartcontracts:Asystematicsurvey. IEEE
+Access7 (2019), 50759–50779.
+[57] ClaraSchneidewind,IlyaGrishchenko,MarkusScherer,andMatteoMaffei.2020.EThor:Practicalandprovablysound
+static analysis of Ethereum smart contracts. InProceedings of the 2020 ACM SIGSAC Conference on Computer and
+Communications Security. 621–640.
+[58] Ilya Sergey, Vaivaswatha Nagaraj, Jacob Johannsen, Amrit Kumar, Anton Trunov, and Ken Chan Guan Hao. 2019.
+SafersmartcontractprogrammingwithScilla. ProceedingsoftheACMonProgrammingLanguages 3,OOPSLA(2019),
+Article 185, 30 pages.
+[59] JonStephens,KostasFerles,BenjaminMariano,ShuvenduLahiri,andIsilDillig.2021.SmartPulse:Automatedcheck-
+ing of temporal properties in smart contracts. InProceedings of the 2021 IEEE Symposium on Security and Privacy.
+555–571.
+[60] Nikhil Swamy, Cătălin Hriţcu, Chantal Keller, Aseem Rastogi, Antoine Delignat-Lavaud, Simon Forest, Karthikeyan
+Bhargavan, et al. 2016. Dependent types and multi-monadic effects in F*. InProceedings of the 43rd Annual ACM
+SIGPLAN-SIGACT Symposium on Principles of Programming Languages. 256–270.
+[61] Ole Tange. 2011. GNU parallel—The command-line power tool.;login: The USENIX Magazine36, 1 (2011), 42–47.
+[62] Vyper Team. 2021. Vyper. Retrieved October 6, 2022 fromhttps://vyper.readthedocs.io.
+[63] Zilliqa Team. 2017. The Zilliqa Technical Whitepaper. Retrieved October 6, 2022 fromhttps://docs.zilliqa.com/
+whitepaper.pdf.
+[64] PetarTsankov,AndreiDan,DanaDrachsler-Cohen,ArthurGervais,FlorianBünzli,andMartinVechev.2018.Securify:
+Practical security analysis of smart contracts. InProceedings of the 2018 ACM SIGSAC Conference on Computer and
+Communications Security. 67–82.
+[65] Xiaonan Wang, Wentao Yang, Sana Noor, Chang Chen, Miao Guo, and Koen H. van Dam. 2019. Blockchain-based
+smart contract for energy demand management.Energy Procedia158 (2019), 2719–2724.
+[66] Yuepeng Wang, Shuvendu K. Lahiri, Shuo Chen, Rong Pan, Isil Dillig, Cody Born, Immad Naseer, and Kostas Ferles.
+2020. Formal verification of workflow policies for smart contracts in Azure blockchain. InProceedings of the 11th
+International Conference on Verified Software: Theories, Tools, and Experiments. 87–106.
+[67] Nathan Wetzler, Marijn J. H. Heule, and Warren A. Hunt. 2014. DRAT-trim: Efficient checking and trimming using
+expressiveclausalproofs.In Proceedingsofthe17thInternationalConferenceonTheoryandApplicationsofSatisfiability
+Testing. 422–429.
+[68] Gavin Wood. 2021. Ethereum: A Secure Decentralised Generalised Transaction Ledger (Petersburg Version 41c1837).
+Retrieved October 6, 2022 fromhttps://github.com/ethereum/yellowpaper/tree/petersburg.
+[69] Peng Zhang, Jules White, Douglas C. Schmidt, Gunther Lenz, and S. Trent Rosenbloom. 2018. FHIRChain: Applying
+blockchain to securely and scalably share clinical data.Computational and Structural Biotechnology Journal16 (2018),
+267–278.
+Received 28 September 2021; revised 15 April 2022; accepted 12 September 2022
+ACM Transactions on Privacy and Security, Vol. 26, No. 2, Article 15. Publication date: March 2023.

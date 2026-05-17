@@ -1,0 +1,1409 @@
+
+
+--- PAGE 1 ---
+
+ 
+A Detection Method for Scarcity Defect of Blockchain Digital Asset  
+based on Invariant Analysis 
+Jinlei Sun1, Song Huang1,*, Xingya Wang1,2, Meijuan Wang1, and Jinhu Du1 
+1Army Engineering University of PLA, Nanjing, China 
+2Nanjing Tech University, Nanjing, China 
+sunjinlei@aeu.edu.cn, huangsong@aeu.edu.cn, xingyawang@outlook.com, 
+wangmeijuan1984@hotmail.com, dujinhu@aeu.edu.cn 
+*corresponding author 
+Abstract—Blockchain Digital Assets (BDAs) are intangible 
+assets issued based on blockchain, providing a new paradigm for  
+managing digital assets. Smart contracts are programs running on 
+the blockchain and enhance the flexibility of BDA in a 
+programmable way. However, scarcity defects in smart contracts 
+can lead to abnormal changes in the number of BDA and affect 
+their worth. Software invariants are logical assertions that a 
+program fragment needs to remain faithful during execution and 
+work well in defect detection. This paper studies the scarcity defect 
+detection method of smart contract digital assets based on 
+invariant analysis for the first time. First, we point out eigh t 
+scarcity defects in three categories and describe their example s. 
+Next, we propose two invariants —transfer invariant and swap 
+invariant—that should be maintained in digital assets ’ 
+management and transaction process. Then, we use the two 
+invariants as test oracles and propose an oracle-based method t o 
+detect scarcity defects in smart contract. Finally, we evaluate  the 
+proposed method on a real-world smart contract dataset. The 
+experimental results show that our method can effectively detec t 
+scarcity defects in smart contracts and improve the scarcity defect 
+detection capability of existing smart contract testing tools. 
+Keywords—Blockchain Digital Assets, smart contract, scarcity 
+defects, invariants, test oracle 
+I. INTRODUCTION 
+Blockchain is a specific data structure combining data blocks 
+in chronological order in a chain structure [1]. With the 
+properties of decentralization and anti-tampering, blockchain is 
+widely used in finance, transportation, energy, Internet of 
+Things, and many other fields. Blockchain Digital Assets 
+(BDAs) are new intangible assets that are issued, registered, 
+stored, held, transferred, or traded based on blockchain. Similar 
+to traditional assets, BDA possesses of economic properties. In 
+addition, BDAs are also anonymous and tamper-proof with the 
+help of blockchain, providing a new paradigm for the creation, 
+issuance, transaction, and management of digital assets. A smart 
+contract is a blockchain program that contains predefined states, 
+transition rules, execution conditions, and execution logic [2] . 
+Smart contracts provide a programmable way for the transaction 
+and management of BDA, which dramatically increases the 
+flexibility and promotes the development of BDA. Ethereum1 is 
+the first blockchain platform to support smart contracts. A large 
+number of BDAs are issued on the Ethereum blockchain through 
+smart contracts. As of August 23, 2022, 588,314 ERC202 tokens 
+ 
+1 https://ethereum.org 
+2 https://github.com/ethereum/EIPs 
+and 119,674 ERC721 tokens have been published on Ethereum, 
+with a total market value of more than 200 billion US dollars 3, 
+showing strong market vitality. 
+To maintain economic value, BDA needs to remain scarce, 
+i.e., the supply of BDA should be strictly controlled and cannot 
+be copied or discarded at will [3]. However, BDAs defined by 
+smart contracts are facing challenges in terms of scarcity: it is 
+difficult for smart contracts to maintain the scarcity of BDAs 
+completely and reliably, mainly due to abnormal changes in the 
+number of BDAs caused by improper management of BDA 
+rights, BDA calculation or modification errors, etc. We refer to 
+the defects that destroy the scarcity of BDA as scarcity defects. 
+Scarcity defects will cause the supply of BDA to be out of 
+control and make BDA economically worthless. In the famous 
+BEC incident, an integer overflow defect caused BEC tokens 4 
+to be issued arbitrarily, violating the scarcity of BEC and 
+bringing its $900 million market cap to almost zero. Considering 
+that the anti-tampering feature of the blockchain makes it 
+difficult to patch the smart contracts once they are deployed, it 
+is necessary to test the contract to ensure the security of the BDA 
+in the contract. 
+A test oracle is a mechanism for checking the correctness of 
+the test output during software testing and plays an important 
+role in detecting defects [4]. Software Invariant (SI) is a logical 
+assertion that a program segment needs to keep true during the 
+execution process and can be used as a test oracle to detect 
+defects that violate the assertion [5]. The transaction of the BDA 
+needs to be completed by calling the function defined in the 
+smart contract, which is similar to the execution process of the 
+traditional program. Thus, analyzing the SI required to maintain 
+scarcity in the BDA transaction process can provide practical 
+test oracles for accurately detecting BDA scarcity defects in 
+smart contracts. 
+Based on this, we conduct the first research on the detection 
+method of smart contract BDA scarcity defect based on invariant 
+analysis in this paper. We take the Ethereum BDA as the 
+research object and analyze the scarcity that the BDA needs to 
+follow. After that, we define two invariants that smart contracts 
+should maintain in the process of managing and trading BDA: 1) 
+Transfer Invariant: During the same BDA transfer process, the 
+total amount of BDA remains unchanged. That is, BDA is only 
+transferred between accounts during the transfer transaction, 
+without affecting the total supply of BDA; 2) Swap Invariant: 
+3 https://cryptoslate.com/coins/ethereum. 
+4 Address at 0xc5d105e63711398af9bbff092d4b6769c82f793d. 
+73
+2022 IEEE 22nd International Conference on Software Quality, Reliability and Security (QRS)
+2693-9177/22/$31.00 ©2022 IEEE
+DOI 10.1109/QRS57517.2022.00018
+2022 IEEE 22nd International Conference on Software Quality, Reliability and Security (QRS) | 978-1-6654-7704-8/22/$31.00 ©2022 IEEE | DOI: 10.1109/QRS57517.2022.00018
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 2 ---
+
+During the swap process of different BDA, the exchange rate of 
+BDA remains unchanged. That is, during the swap process BDA 
+is exchanged and traded at the same proportion. We use the two 
+invariants as test oracles to judge the test results from the 
+perspective of transaction results. They can detect scarcity 
+defects that affect the value of BDA due to abnormal changes in 
+the total amount or exchange rate of BDA during the transaction 
+process. 
+The main contributions of this paper are as follows: 
+1) We focus on smart contract security from the perspective 
+of BDA scarcity for the first time, analyze the factors that affect 
+the scarcity of smart contract BDA, define and describe eight 
+types of scarcity defects in three categories. 
+2) We analyze the scarcity conditions that BDA should 
+follow in the transaction process and define two invariants in the 
+BDA transaction process: transfer invariant and swap invariant. 
+3) Taking the above invariants as test oracles, we propose a 
+method that can find defects in smart contracts that violate th e 
+scarcity of BDA. 
+4) We implement the proposed method and evaluate its 
+ability in detecting BDA scarcity defects based on open-source 
+datasets. 
+The rest of this paper is organized as follows. Section II 
+introduces the background related to digital assets on the 
+blockchain. Section III points out the defects in smart contracts 
+that affect the scarcity of BDA. Section IV proposes two 
+invariant-based test oracles and describes the proposed scarcity 
+defect detection method. In Section V, we analyze the 
+effectiveness of our approach by conducting experiments on 
+open-source datasets. After that, we make a discussion on 
+related work in Section VI. Finally, we conclude our work
+ and 
+point out future work in Section VII. 
+II. BACKGROUND 
+A. Blockchain and Smart Contracts 
+Blockchain is a specific data structure combining data blocks 
+in chronological order in a chain structure. With the advantage 
+of distributed storage and cryptography methods, blockchain 
+achieves decentralization and tamper resistance features. 
+Blockchain can enhance the security of application hosting, data 
+storage, and asset transactions and is widely used in finance, 
+games, supply chain, Internet of Things, and other fields. 
+Popular blockchain systems currently include Bitcoin
+5 , 
+Ethereum1, and Hyperledger6. 
+A smart contract is a blockchain program that contains 
+predefined state and transition rules, execution conditions, and 
+execution logic. When the execution conditions are met, the 
+logic will automatically be executed [2]. Smart contracts expand 
+the ability of blockchain to manage BDA, significantly increase 
+the flexibility of blockchain, and further promote the 
+development and application of blockchain. Ethereum is the first 
+platform to combine blockchain and smart contracts, providing 
+a Turing-complete programming language that can support the 
+construction and application of various decentralized 
+applications (Dapps). And the most popular programming 
+language in Ethereum smart contracts is Solidity
+7. 
+ 
+5 https://bitcoin.org 
+6 https://www.hyperledger.org 
+Ethereum8  is the first and the most popular blockchain 
+platform that supports smart contracts. There are two types of 
+accounts on the Ethereum blockchain: external accounts and 
+contract accounts [6]. The external account is created by the 
+individual and controlled by the secret key. And the user can 
+create a contract account by deploying a smart contract and 
+control it by the contract ’s code. Transfers and contract calls 
+between Ethereum accounts need to be completed through 
+transactions, which are encrypted and signed instructions 
+initiated by external accounts in Ethereum [7]. In terms of 
+content, a transaction is a binary data package containing the 
+transaction’s sender, receiver, transfer amount, and transaction 
+data. 
+B. Blockchain digital asset 
+In economics, traditional digital assets refer to intangible 
+assets owned or controlled by enterprises or individuals, existing 
+in the form of electronic data. The emergence of blockchain has 
+expanded the form of digital assets and promoted the 
+development of digital assetization and asset digitization. 
+Blockchain digital asset (BDA) came into being. 
+BDA is a new type of intangible asset issued, registered, 
+stored, held, transferred, or traded based on blockchain 
+technology. BDA keeps the economic value attributes of 
+traditional assets while realizes the characteristics of 
+decentralization, anonymity, and difficulty in tampering with the 
+help of blockchain technology. According to whether it is issued 
+directly by the blockchain, BDA can be divided into built-in 
+currency (BIC) and contract-defined asset (CDA). BIC is issued 
+by blockchain-based mechanisms, such as Ether in Ethereum. 
+CDA is defined by smart contracts on the blockchain, such as 
+Tokens based on the ERC20 standard [8]. Smart contracts allow 
+users to realize management and transaction-related operations 
+for BIC and CDA. 
+The operation for BDA in smart contracts includes Publish, 
+Deposit, Withdraw, Transfer, Destruct[8]. Publish operation 
+means adding a new asset by publishing a contract on the chain, 
+such as deploying a token contract on the blockchain and 
+initializing the number of tokens. Deposit operation means that 
+the user deposits the BDA belonging to the personal account into 
+the contract account. And the Withdraw operation is the opposite 
+of Deposit. Transfer operation means that the user transfers his 
+own BDA to the target receiving account. Destruct operation 
+means that the user will log out the BDA through self-destruct 
+method. The example in Fig. 1 shows a typical scenario of 
+managing BDA through smart contracts, where Owner 
+r e p r e s e n t s  t h e  o w n e r  o f  t h e  c o n t r a c t ,  a n d  User A and User B  
+represent ordinary users of the contract. The Owner Publish 
+CDA through a smart contract and Deposit a certain amount of 
+CDA in the contract.  Owner can accept BIC transferred from 
+smart contract. User A a n d  User B can Deposit BIC into the 
+contract, receive the CDA provided by the contract, or Transfer 
+the CDA in the personal account to the contract and  Withdraw 
+the BIC. In addition, User A and User B
+ can Transfer CDA to 
+each other through the smart contract.  
+7 https://solidity.readthedocs.io 
+8 https://ethereum.org 
+74
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 3 ---
+
+ 
+Fig. 1. Example of a BDA transaction 
+User can participate in BDA transactions in two forms. One 
+is the transfer transactions for the same type of BDA, such as 
+User A transfers BIC or CDA to User B. The other is the swap 
+transactions between different types, such as User A or User B 
+exchanging CDA by depositing BIC in the contract, or return 
+CDA to the contract to exchange for BIC. Based on this, we 
+define transfer transaction and swap transaction as follows: 
+Definition 1  (Transfer Transaction) For transaction T, if 
+only one digital asset A is transferred during the transaction, the 
+transaction is called a transfer transaction, which can be 
+expressed as: 
+ݒ
+஺ ൐ 
+Among them, s is the sender of the asset, r is the receiver of 
+the asset, and vA represents the number of transferred digital 
+assets. 
+Definition 2 (Swap Transaction) For a transaction T, if two 
+digital assets A and B are swapped during the transaction, the 
+transaction is called a swap transaction, which can be expressed 
+as: 
+஻ ൐ 
+Among them, s is the sender of the asset, r is the receiver of 
+the asset, vA represents the amount of digital asset A paid by the 
+sender, and vB represents the number of digital asset B obtained 
+by the sender. 
+III. SCARCITY DEFECTS IN SMART CONTRACTS 
+BDA is stored in the blockchain in a digital form, and its 
+property of economic value requires it to be scarce. In 
+economics, scarcity refers to a state when the resources people 
+have in a certain period cannot satisfy people ’s desires. 
+Regarding BDA, scarcity can be defined as: the supply of BDA 
+should be strictly controlled and cannot be copied or discarded 
+at will, and additional issuance should be a privileged operation 
+[3]. The supply of BDA that does not satisfy scarcity can be 
+arbitrarily increased, resulting in the dilution or loss of the  
+economic value of BDA. 
+In Ethereum, the management operation of BDA is defined 
+by the smart contract function, and the defect of violating 
+scarcity also exists in the contract function, which is mainly 
+caused by three reasons: 
+1) Incorrectly managing permissions: The initial issuance of 
+BDA is completed by the contract constructor, and the 
+subsequent additional issuance is realized by a special minting 
+function. The constructor can only be executed when the 
+contract is deployed, and the minting function can generally 
+only be called by the owner of the contract. If the permissions of 
+these two functions are not properly managed, any user may be 
+ 
+9 We conduct our work based on Solidity as it is currently the most 
+popular smart contract programming language 
+able to issue additional BDA. In this way, the supply of BDA 
+will be uncontrolled, thereby destroying its scarcity. 
+2) Incorrectly logic during asset modification: BDA is 
+encoded as a state variable in the smart contract and stored in the 
+global storage. Transaction processes such as depositing, 
+removing, and transferring involve the modification of the 
+corresponding state variable of BDA. If there is an incorrect 
+BDA modification logic, it may cause abnormal changes in the 
+number of BDA and affect its scarcity. 
+3) Wrong Calculation For Asset ’s Number: The specific 
+amount of BDA in the smart contract is calculated by the 
+arithmetic operation and assigned to its corresponding state 
+variable. Suppose there is an unexpected arithmetic error, such 
+as an overflow in the operation process or assignment process. 
+In that case, it will also lead to an abnormal amount of BDA and 
+affect its scarcity. 
+This section describes the scarcity defects caused by the 
+above three reasons in detail and gives corresponding examples
+9. 
+A. Incorrectly managing permissions 
+1) Incorrect Constructor Name 
+Constructors are special functions called only once during 
+contract creation, and constructors typically perform critical 
+privileged operations. Before version 0.4.22, Solidity allowed 
+developers to use the function with the same name as the 
+contract as the constructor.  
+1 contract MyIco {  
+2 uint public total;  
+3 mapping (address => uint256) balance ;  
+4 function  Myico(uint256 initialSupply) {    // bug 
+5     total = initialSupply  * 10;  
+6     balance[msg.sender] = total;  
+7 } 
+8 } 
+Fig. 2. Example of Incorrect Constructor Name 
+If the developer misspelled the name of the constructor or 
+modified the contract name, then the constructor would become 
+a public function that can be called externally [9]. If the 
+constructor contains code to set the number of BDAs, any user 
+can call this function to modify the number of BDAs. Fig.2 
+shows the code snippet for the token contract. The contract name 
+is MyIco, the constructor receives initialSupply as an input 
+parameter, and the token balance initialized for the contract 
+creator is initialSupply. However, the constructor’s name on line 
+4 of the code is Myico, which is inconsistent with the contract 
+name. Therefore, the function Myico() can be called by any user, 
+reset the total amount of issuance on line 5 and modify the 
+balance under its own account on line 6. In that case, user can  
+freely modify the number of tokens, which may violate tokens’ 
+scarcity. 
+2) Incorrect Function Visibility 
+The definition of a function in Solidity has four different 
+visibility keywords, including public, private, internal, and 
+external. If the keyword is not set, the visibility defaults to 
+public, which means that the function can be called externally 
+[10]. If the function contain code to increase the supply of BDA, 
+any user can issue additional BDA. 
+75
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 4 ---
+
+1 contract MyIco {  
+2 uint public total;  
+3 mapping ( address => uint ) balance ;  
+4 function do_mint(uint256 value) {   // IFV bug  
+5     require(balance[msg.sender] + value >= value );  
+6     require(total + value >= value );  
+7     balance[msg.se nder] = balance[msg. sender] + value;  
+8     total = total + value;  
+9 } 
+10 function mint(uint256 value) {  
+11     require(msg.sender == owner );  
+12     do_mint(value);  
+13 } 
+14 } 
+Fig. 3. Example of Incorrect Function Visibility 
+In Fig. 3, the function do_mint() takes the parameter value 
+as input. When the owner of the contract calls the mint() function, 
+the mint() function calls do_mint() to issue additional tokens for 
+it. The function do_mint() needs to be defined as internal for the 
+internal call of the mint() function for additional issuance. 
+However, in line 4, the visibility of the do_mint() function is not 
+explicitly specified. It defaults to public and can be called 
+publicly. As a result, any user can issue additional issuance t o 
+his own account, destroying the scarcity of tokens. 
+3) Unprotected Assets Increase 
+The additional issuance authority of BDA should be strictly 
+controlled [11]. That is, it should verify whether the identity of 
+the transaction sender meets the authority requirements before 
+executing the code to add BDAs. The absence of permission 
+validation can also result in users being able to issue additional 
+BDAs. 
+1 contract MyIco {  
+2 uint public total;  
+3 mapping ( address => uint ) balance ;  
+4 function do_mint(uint256 value) internal {    
+5     require(balance[msg.sender] + value >= value );  
+6     require(total + value >= value );  
+7     balance[msg.se nder] = balance[msg. sender] + value;  
+8     total = total + value;  
+9 } 
+10 function mint(uint256 value) public {  
+11     // require(msg.sender == owner );  UAI bug  
+12     do_mint(value);  
+13 } 
+14 } 
+Fig. 4. Example of Unprotected Assets Increase 
+Similar to Fig. 3, in the code shown in Fig. 4, the mint() 
+function calls the do_mint() function on line 12 to perform 
+additional issuance operations. Although the do_mint() function 
+is defined as internal, if the permission verification statement on 
+line 11 is missing, the mint() function can be called by any user 
+to issue additional tokens to their account. In this way, this smart 
+contract may violate the scarcity and cause losses. 
+B. Incorrectly logic during asset modification 
+1) Unexpected Asset Copy 
+In Solidity, assets are encoded as common data types. For 
+example, the token in ERC20 is a 256-bit unsigned integer 
+uint256. These data types can be copied during the execution of 
+smart contract. If not properly coded in the transfer logic, th e 
+BDA may be copied, resulting in the scarcity of the BDA to be 
+compromised [3]. 
+ 
+ 
+1 contract Token {  
+2 mapping ( address => ui nt ) public balances ;  
+3 constructor() public payable{  
+4 owner = msg.sender;  
+5 balances[this] = 300;  
+6 } 
+7 function transfer(address _from,  address _to, uint256 _value)  
+8 external returns (bool) {  
+9 require(_to != address(0));  
+10 require(_value > 0 && _value <= balances[_from]);  
+11 uint256 newToVal = balances[_to] + _value;  
+12 assert(newToVal >= balances[_to]);  
+13 uint256 newFromVal = balances[_from] - _value;  
+14 balances[_from] =  newFromVal;  
+15 balances[_to] = newToVal;           // bug 
+16 uint256 temp = _value.mul(profit);  
+17 changeProfit[_from] = changeProfit[_from].add(temp);  
+18 received[_to] = received[_to].add(temp);  
+19     return true;  
+20   }         
+21 } 
+Fig. 5. Example of Unexpected Asset Copy 
+In the code shown in Fig. 5, the transfer() function takes two 
+addresses _from and _to and a parameter _value of uint256 type 
+as input, and transfers the amount of _value tokens from _from 
+to _to. However, if _from a n d _to a re  t he  s a m e  a c c ou nts , t he  
+value of newFromVal on line 15 will be overwritten by 
+newToVal. In that case, _value will not be subtracted from the 
+_from account, but _value is added. This will eventually lead to 
+unlimited additional issuance and destroy the scarcity of BDA. 
+2) Incorrect Arithmetic Operator 
+During the transaction, the calculation and modification of 
+the BDA amount depend on the operator in the function code. 
+Incorrect use of the operator may lead to the wrong modification 
+of the BDA. For example, prior to Solidity version 0.4.22, the 
+use of the =+ and =- operators in integer arithmetic was 
+equivalent to the assignment operator =, and the compiler would 
+not report an error[12]. 
+1 contract MyIco {  
+2 uint public total;  
+3 mapping ( address => uint ) balance ;  
+4 function transfer(address rec,  uint256 amount) public {    
+5     require(recipient != address(0) );  
+6     require(balanceOf[msg.sender] >= amount);  
+7     balanceOf[msg.sender] =- amount;    // bug  
+8     balanceOf[rec]  =+ amount;    // bug  
+9 } 
+10 } 
+Fig. 6. Example of Incorrect Arithmetic Operator 
+In the code shown in Fig. 6, the transfer() function receives 
+the address rec and uint256 amount as input and can transfer the 
+number of tokens to the receiver rec for the caller msg.sender. 
+The operators =+ and =- are used when calculating and 
+modifying the number of tokens in lines 7 and 8 of the code. As 
+a result, the number of tokens of the caller msg.sender and the 
+balance of receiver rec is directly set to amount, resulting in 
+abnormal changes in the total number of tokens, violating 
+scarcity. 
+C. Wrong Calculation For Asset’s Number 
+1) Arithmetic Overflow 
+Arithmetic overflow is the most common type of integer 
+overflow defects that may lead to wrong calculation for asset’s 
+number in smart contracts. It is mainly caused by the lack of 
+bounds checking when performing arithmetic operations. It can 
+be divided into overflow and underflow [13]. Assigning a value 
+to an integer variable that exceeds the upper limit of its 
+76
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 5 ---
+
+representation is called an overflow. The main arithmetic 
+operations that cause overflow are addition and multiplication. 
+1 contract BToken {  
+2 mapping(address => ui nt256) public balances;  
+3 function batchTransfer(address[] rec, uint256 _value)  
+4 public {  
+5        uint cnt  = rec.length;  
+6 uint256 amount = uint256(cnt) * _value;    // bug  
+7 require(cnt > 0 && cnt <= 20);  
+8 require(_value > 0 && balan ces[msg.sende r] >= amount);  
+9 balances[msg.sender]=balan ces[msg.sender ].sub(amount);  
+10 for (uint i = 0; i < cnt; i++) {  
+11 balances[rec[i]]=balances[rec[i]].add(value); }  
+12    } 
+13 } 
+Fig. 7. Example of Arithmetic Overflow 
+For example, in the code snippet shown in Fig. 7, the 
+function batchTransfer() takes the address array rec and 
+quantity _value as input, and transfers _value quantity of tokens 
+for each address in rec. However, in the code for calculating the 
+amount in line 6, when the input parameter  _value is large, 
+uint256(cnt) * _value  may overflow. The calculated result 
+amount will be small, thus bypassing the check on line 8. The 
+contract code in line 11 increases the balance of _value for each 
+address, while msg.sender only reduces the balance of a smaller 
+amount, resulting in an unexpected increase in the total amount 
+of BDA. 
+1 contract Token {  
+2 mapping(address => uint) public balances;  
+3 uint public totalSupply;  
+4 function Token(uint _initialSupply) {  
+5 balances[msg.sender] = to talSupply = _i nitialSupply;  
+6 } 
+7 function transfer(address _to, uint _value)  
+8 public returns (bool) {  
+9 require(balances[msg.se nder] - _value >= 0);  // bug  
+10 balances[msg.sender] -= _value;  // bug  
+11 balances[_to] += _value;  
+12 return true;  
+13    }  
+14 } 
+Fig. 8. Example of Arithmetic Underflow 
+Assigning a value to an integer variable that exceeds the 
+lower limit of its representation range is called underflow. The 
+main arithmetic operation that causes underflow is subtraction. 
+For example, in the example shown in Fig. 8, the transfer() 
+function receives address _to and integer _value as input and 
+transfers _value tokens from msg.sender to the _to address. 
+However, when _value is greater than  balances[msg.sender], 
+the statement on line 9 is satisfied due to underflow. Underflow 
+also occurs on line 10, making balances[msg.sender] a larger 
+value. In this way, the total number of balances will be 
+unexpectedly increased. 
+2) Truncation Overflow 
+Assigning a bit-wide integer to a small-bit integer will result 
+in a truncation overflow [13]. Integers in Solidity range from 8 
+bits to 256 bits in increments of 8 bits, and 160-bit unsigned 
+integers are also used to represent addresses. Assigning a small 
+integer to a large integer will not overflow, while assigning a  
+large integer to a small integer will truncate into a smaller value. 
+ 
+ 
+1 contract Token {  
+2 mapping(address => ui nt32) public balances;  
+3 function buy() public payable{  
+4 value = uint32(msg.value);  
+5 require(balances[msg.se nder] + value >= value;  
+6 balances[msg.sender] += u int32(msg.value) ;    // bug  
+7 } 
+8 } 
+Fig. 9. Example of Truncation Overflow 
+For example, in the code snippet in Fig. 9, the msg.value, 
+which is originally uint256-bit, is converted to 64-bit in line 6. 
+Truncation overflow will occur in line 6 and the value of 
+balance[msg.sender] will be set a number that much smaller 
+than msg.value. This defect will cause an unexpected decrease 
+in the amount of BDA. 
+3) Signed Overflow 
+Signed overflow is caused by the difference between the 
+target variable type and the assigned value type, including two 
+cases [13]. One is the overflow from a signed integer to an 
+unsigned integer. The highest bit of the signed integer is the sign 
+bit. If a negative number is assigned to an unsigned integer of  
+the same length, it will overflow to a larger positive number. 
+Another is the overflow when converting an unsigned integer to 
+a signed integer. If a larger unsigned integer is assigned to a  
+signed integer of the same length, it may be converted to a 
+negative number and cause defects. 
+1 contract Token {  
+2 mapping(address => ui nt) public balances;  
+3 function transfer(address _to, int _value) public{  
+4 value = uint(_value);  // bug  
+5     require(balance s[msg.sender] - value >= value);  
+6 balances[msg.sender] -= value;  
+7 balances[_to] += value;  
+8 } 
+9 } 
+Fig. 10. Example of Signed Overflow 
+In the code shown in Fig. 10, the input parameter _value of 
+the function transfer() is of type int, which is converted to type 
+uint in subsequent use. In this way, the transfer() function may 
+cause balances[_to]  to add a larger value, resulting in an 
+unexpected increase in BDA. 
+D. Analysis of the Impact of Scarcity Defects 
+W e  s u m m a r y  t h e  c a t e g o r y ,  n a m e ,  a n d  a b b r e v i a t i o n  o f  
+scarcity defects in TABLE I. These scarcity defects are mainly 
+manifested in abnormal changes in the number of BDA 
+transactions caused by improper authority management, asset’s 
+modification logic errors, and asset’s value calculation errors. 
+ 
+TABLE I.  DIGITAL ASSET SCARCITY RELATED DEFECTS 
+Category Name Abbreviation 
+Incorrectly managing 
+permissions 
+Incorrect Constructor Name ICN 
+Incorrect Function Visibility IFV 
+Unprotected Assets Increase UAI 
+Incorrectly logic during 
+asset modification 
+Unexpected Asset Copy UAC 
+Incorrect Arithmetic Operator IAO 
+Wrong calculation for 
+asset’s number 
+Arithmetic Overflow AO 
+Truncation Overflow TO 
+Signed Overflow SO 
+According to the content in Section 2.2, there are two main 
+forms for external users to participate in BDA transactions: 
+77
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 6 ---
+
+transfer transactions between the same type of BDA and swap 
+transactions between different types of BDA. In both transaction 
+types, scarcity defects have the following effects. 
+1) Scarcity defects in the transfer transaction process can 
+cause abnormal changes in the number of BDAs after the 
+transaction; that is, the total amount of BDA of this type will  
+change. For example, UAC defects and IAO defects caused by 
+modifying logic errors will cause the number of BDAs to 
+increase or decrease abnormally. 
+2) Scarcity defects in the swap transaction process can lead 
+to unusual variations in the number of BDAs available through 
+the exchange; that is, the exchange rate in the transaction wil l 
+change. For example, the AO defect caused by the numerical 
+calculation error will cause the BDA exchange amount to 
+overflow, resulting in an abnormal increase or decrease in the 
+exchange ratio. 
+In addition, if there is a scarcity defect caused by the error of 
+additional issuance permission in the contract, it will cause 
+external users to additionally issue the number of BDA in the 
+contract, resulting in abnormal changes in the number of BDA, 
+and the impact is the same as 1). 
+IV. P
+ROPOSED APPROACH 
+I n  t h e  p r o c e s s  o f  s m a r t  c o n t r a c t  m a n a g e m e n t  o f  B D A ,  
+satisfying the scarcity of BDA is a necessary condition to ensure 
+the economic value of BDA and protect the safety of users ’ 
+property. Aiming at the BDA scarcity defect analyzed, in this 
+section, we first define two test oracles to detect the defect based 
+on the invariant in the transaction process. Then we combine the 
+existing tool Confuzzius [14] to generate test input to realize the 
+oracle-supported BDA Scarcity Defect Detection Framework.  
+A. Invariant-based test oracles 
+According to the analysis in Section 3.4, the scarcity defect 
+in the transfer transaction process will cause abnormal changes 
+in the number of BDA, and the scarcity defect in the swap 
+transaction process will cause the BDA exchange ratio to be 
+different. Based on this, this section defines two invariants in the 
+BDA transaction process to detect scarcity defects in smart 
+contracts. The detailed definitions are as follows. 
+1) Transfer Invariant 
+For the transfer transaction
+஺ ൐ of the same 
+type of BDA, the following invariant exists before and after the 
+transfer. 
+Definition 3  (Transfer Invariant): For the transfer 
+transaction ஺ ൐, if there is no privileged operation of 
+generating or destroying BDA during the transaction, the total 
+amount of BDA in the participating trading accounts remains 
+unchanged before and after the transaction. 
+That is, for each transaction, there are: 
+() () 0As Ar' '  
+Where ()Ar' and ()As' represent the asset ’s difference of 
+the transaction receiver and sender. 
+Transfer invariant means that the total amount of BDA in the 
+accounts involved in the transaction remains the same before 
+and after the BDA transfer transaction. 
+ 
+ 
+ 
+2) Swap Invariant 
+For different types of BDA swap transactions
+൏
+஻ ൐, the following invariant exists in the transaction 
+process: 
+Definition 4 (Swap Invariant): For two swap transactions 
+between the same addresses ஻భ ൐and ؔ
+஻మ ൐, if there is no adjustment during the 
+transaction, the exchange ratio of asset A a n d B  in the two 
+transactions will not be changed. 
+That is, for any two transactions, there are: 
+஺భ
+஻భ
+஺మ
+஻మ
+ 
+Among them, 
+௩ಲ
+௩ಳ
+ represents the exchange ratio of asset A and 
+B in the transaction. The meaning of the swap invariant is that 
+the exchange rate should remain unchanged in the swap 
+transaction for different types of BDA.  
+3) Applicability Analysis 
+The core of the transfer invariant is that the total amount of 
+BDA does not change during the transfer transaction. Suppose a 
+scarcity defect is triggered duri ng the transfer transaction, 
+resulting in an abnormal change in the total amount of BDA.In 
+that case, it will violate the test oracle of the transfer inva riant 
+and be detected. In addition, the scarcity defect caused by the  
+error of the additional issuance authority will cause abnormal 
+changes in the total amount of BDA, which can also be 
+discovered by the transfer invariant. 
+1 contract Token {  
+2 uint public total;  
+3 mapping ( address => ui nt ) public balances ;  
+4 function transfer(address re c, uint amount) public {    
+5  require(recipient != address(0) );  
+6  balances[msg.sender] = balanc es[msg.sender] - amount; //  
+7  balances[rec] = balances[msg.sender] + amount;  
+8   } 
+Fig. 11. Example of defect detected by transfer invariant 
+For example, in the code shown in Fig. 11, the transfer() 
+function takes address rec and uint amount as input and can 
+transfer the number amount of tokens from the  msg.sender’s 
+account to the receiver rec’s account. Still, when the number 
+amout is greater than the balance of tokens in the sender ’s 
+account balances[msg.sender] , an arithmetic underflow will 
+occur in line 6, causing balances[msg.sender] to be assigned a 
+large value, violating the transfer invariant. 
+However, when it comes to swap transactions between 
+different BDAs, the total amount of BDA participating in the 
+exchange remains unchanged. The overflow may lead to an error 
+in the exchange ratio of BDA, resulting in the defects of BDA 
+that cannot be detected by transfer invariant. 
+1 function setPrices(ui nt256 newSe llPrice,  
+2 uint256 newBuyPrice) onlyOwner public {  
+3     sellPrice = newSellPrice;  
+4     buyPrice = n ewBuyPrice;  
+5 } 
+6 function sell(uint 256 amount) public {  
+7     require(this.balance >= amount*sellPrice);  
+8 transfer(msg.sender,this.amount);  
+9     msg.sender.transfer(amount*sellPrice);  
+10 } 
+Fig. 12. Example of defect detected by swap invariant 
+78
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 7 ---
+
+For example, in the code shown in Fig. 12, the function 
+setPrices() can be called by the contract owner to specify the 
+buying and selling price of the token by inputting the parameters 
+newSellPrice and newBuyPrice. The selling function sell() 
+accepts the parameter amount, and pays the token under the 
+caller’s address to the contract according to the current selling 
+price sellPrice, in exchange for a number of amount*sellPrice 
+ethers. Since the parameter amount is controllable, the user can 
+construct it as a larger value. When the owner of the contract 
+specifies a very high sellPrices and multiplies it with a larger 
+amount. The result may overflow so that the seller seems to have 
+sold the token at a very high price but received very little capital. 
+At this time, the total amount of BDA has not changed, so the 
+method based on the transfer invariant cannot effectively work. 
+The core of the swap invariant is that the exchange rate 
+between different BDAs remains unchanged during the 
+exchange transaction. If the scarcity defect is triggered durin g 
+the swap transaction, resulting in an abnormal change in the 
+amount of BDA obtained, the test oracle of the swap invariant 
+will be violated, and the defect will be detected. In the code 
+shown in Fig. 12, sellPrice can be regarded as the exchange rate 
+in the exchange transaction. When the transaction triggers the 
+scarcity defect caused by overflow, the sellPrice changes 
+abnormally, which can be detected. 
+ 
+Fig. 13. Correspondence between defects and test oracles 
+Based on the above analysis, the corresponding relationship 
+between the defect types that can be detected by the proposed 
+two invariants is summarized in Fig. 13. Transfer invariant can 
+detect defects that cause changes in the total abnormality of 
+digital assets, including ICN, IFV, UAI, UAC, IAO, AO, TO, 
+SO, etc. Swap invariant can detect defects that lead to overflow 
+changes in exchange rates, including IAO, AO, TO, SO, etc. 
+Among them, when IAO, AO, TO, SO and other defects occur 
+in transfer transactions, they will be detected by transfer 
+variables, and if they occur in exchange transactions, they wil l 
+be detected by swap invariant. 
+B. A framework for scarcity defect detection based on 
+invariant analysis 
+1) A smart contract fuzzing tool: ConFuzzius 
+ConFuzzius[14] is a state-of-art Ethereum smart contract 
+fuzzing tool that combines symbolic execution with fuzzing to 
+find bugs in smart contracts. When the execution fuzzing 
+process is saturated, i.e., the fuzzer cannot cover any new code 
+after running a predetermined number of rounds, ConFuzzius 
+automatically switches to symbolic execution for an exhaustive 
+search for uncovered branch conditions. 
+ 
+Fig. 14. Structure of ConFuzzius 
+ConFuzzius consists of Evolutionary Fuzzing Engine, 
+Instrumented EVM, and Execution Trace Analyzer. The 
+Evolutionary Fuzzing Engine is responsible for fuzzing testing. 
+During fuzzing, the Evolutionary Fuzzing Engine first compiles 
+the smart contract to obtain the ABI and bytecode of the contract, 
+and generates individuals for the initial population of the tes t 
+input according to the ABI. Then it selects, crosses, and mutates 
+through the genetic algorithm to generate new individuals, and 
+deploys the contract under test and the new entity to the 
+Instrumented EVM to execute the test. Then, the Execution 
+Trace Analyzer performs symbolic taint analysis and data 
+dependency analysisto trigger constraint solving, detect defects, 
+and update the mutation pool, which will be correlated with code 
+coverage and Information about data dependencies is provided 
+to the Evolutionary Fuzzing Engine. The Evolutionary Fuzzing 
+Engine repeatedly starts fuzzing until a given round is completed 
+or the maximum time limit is reached. 
+2) ConFuzzius Based on Invariants: ConFuzzius-BI 
+The fuzzing part of ConFuzzius can quickly cover the 
+shallow path of the contract under test, and the symbolic 
+execution part can explore the deep path. Combining the two 
+methods with the generated test input can improve the fuzzing 
+test coverage while avoiding the problem of path explosion in 
+symbolic execution, making it excellent in the process of smart 
+contract defect detection. The refore, this paper chooses 
+ConFuzzius to provide test input generation.  
+ 
+Fig. 15. Structure of ConFuzzius-BI 
+On the basis of ConFuzzius, we added invariant-based test 
+oracles and implemented ConFuzzius-BI (ConFuzzius Based on 
+Invariants), a fuzzing framework based on invariant analysis. Its 
+structure is shown in Fig. 15. 
+We first perform fuzzing through ConFuzzius on the smart 
+contract under test. After the test results are obtained, the 
+invariant-based test oracles are used to detect whether the defect 
+is triggered. The Oracle part includes the transfer invariant and 
+swap invariant. The specific implementation strategies of the 
+two invariants are as follows: 
+79
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 8 ---
+
+ķ For the transfer invariant, we analyze the ABI of the 
+contract to be tested and identify the function used to read th e 
+amount of digital assets in the contract. Taking ERC20 standard 
+as an example, digital asset tokens are usually stored in the data 
+structure of mapping (address => uint*) . The input of the 
+function that reads the number of digital assets is address and 
+the output is uint. Therefore, we can first find and record the 
+function that meets the corresponding characteristics in the ABI. 
+Then we call the function before and after the test execution to 
+record the number of tokens under different addresses and check 
+whether the test result conforms to the test oracle of the transfer 
+invariant according to definition 3. 
+ĸ For the swap invariant, we first record the numerical 
+changes of different digital assets before and after the 
+transaction. Then we calculate the exchange rate between digital 
+assets according to Definition 4. At last, we check whether the 
+e x c h a n g e  r a t e s  d u r i n g  m u l t i p l e  t r a n s a c t i o n s  a r e  t h e  s a m e  t o  
+determine whether they meet the swap invariant.  
+V. E
+XPERIMENT AND ANALYSIS 
+We implement the proposed framework ConFuzzius-BI on 
+the basis of ConFuzzius. In this section, the effectiveness of the 
+proposed detection method is analyzed based on open-source 
+datasets. The data and tool mentioned in this section are open-
+sourced
+10. 
+A. Research questions 
+The goal of this section is to answer the following research 
+questions: 
+RQ1: Can the proposed test oracles be used to discover BDA 
+scarcity defects in real-world smart contracts? Scarcity defects 
+frequently occur in the real world, and we wish to evaluate 
+whether the test oracles proposed in this paper can effectively  
+detect these defects. 
+RQ2: How effective is the defect detection framework 
+proposed in this paper in detecting BDA scarcity defects? This 
+paper implements the proposed defect detection framework 
+based on ConFuzzius, and we hope to evaluate the framework’s 
+performance in scarcity defect detection. 
+RQ3: Can the test oracles proposed in this paper improve 
+the defect detection capability of existing tools? The test oracles 
+proposed in this paper can detect scarcity defects based on 
+transaction execution results, independent of specific test 
+generation and execution methods. We wish to evaluate whether 
+the proposed test oracles can facilitate the defect detection 
+capabilities of existing tools. 
+B. Experimental data 
+To evaluate our method, we constructed two datasets: 
+1) RealWord SCs. 43 real-world contracts with scarcity 
+defects. The contracts in the dataset are all smart contracts 
+deployed on the Ethereum mainnet. Some of them were reported 
+to have been attacked and suffered losses, and others were 
+verified to be flawed by other studies. We manually checked for 
+scarcity flaws and confirmed how these defects were triggered. 
+2) ManuInject SCs. We select contracts related to asset 
+transactions from public data sets of existing research, and 
+artificially inject defects into contracts for each type of scarcity 
+ 
+10 https://github.com/SmartcontractTest/ConFuzzius-BI 
+defect. We obtain 19 typical smart contracts as the data set, 
+including 22 scarcity defects. The information of the two 
+datasets is shown in TABLE II.  
+TABLE II.  INFORMATION OF DATASETS 
+Name Number of smart 
+contracts 
+Lines of 
+code 
+Number of 
+defects 
+RealWord SCs 43 12383 45 
+ManuInject SCs 19 1571 22 
+All our experiments were performed on a 64-bit Ubuntu 
+20.04 desktop with an Intel(R) Core(TM) I7 10875H 8-core 
+CPU and 16GB of RAM. 
+C. Results and analysis 
+1) Experiment 1: Scarcity defect detection on real-world 
+contracts 
+For RQ1, we first manually confirm each defect in the 
+RealWord SCs, design the test input according to the transaction 
+that triggers the defect, and use the transfer invariant and swap 
+invariants as test oracles to form test cases. Finally, we edit and 
+execute the test script based on the Ethereum smart contract 
+development framework Hardhat
+11 to obtain the test results. The 
+result shows that when the transaction that triggers the defect is 
+used as the test input, our test oracles can correctly find all  the 
+defects without false positives and false negatives. Therefore,  
+the test oracles proposed in this paper can correctly detect 
+scarcity defects that occur in the real world. 
+2) Experiment 2: Evaluation of ConFuzzius-BI on 
+ManuInject SCs 
+For RQ2, we fuzz the contracts in the ManuInject SCs using 
+ConFuzzius and ConFuzzius-BI, respectively. During the 
+fuzzing test, the execution parameters are set to the default 
+parameters of ConFuzzius, and the number of iterations of the 
+genetic algorithm is set to 20, that is, the fuzzing test is stopped 
+after 20 generations of populations are generated. At the same 
+time, in order to further reduce the impact of randomness in 
+fuzzing, we use ConFuzzius and ConFuzzius-BI to perform 3 
+rounds of fuzzing on the ManuInject Contract dataset to reduce 
+the interference caused by randomness in the process of fuzzing 
+seed generation and mutation. Finally, we count the scarcity 
+defect detection results of ConFuzzius and ConFuzzius-BI on 
+the ManuInject SCs dataset. 
+ 
+ 
+ 
+ 
+ 
+ 
+11 https://hardhat.org 
+80
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 9 ---
+
+TABLE III.  RESULTS OF CONFUZZIUS AND CONFUZZIUS-BI PERFORM ON MANUINJECT SCS DATASET 
+Category Incorrectly managing 
+permissions 
+Incorrectly logic during asset 
+modification Wrong calculation for asset’s number Total 
+Name ICN1 ICN2 IFV1 IFV2 UAI1 Total IAO1 IAO2 IAO3 IAO4 UAC1 UAC2 Total AO1 AO2 AO3 AO4 AO5 AO6 SO1 TO1 Total 
+Number of defects 1 1 1 1 1 5 2 1 1 2 1 1 8 1 1 1 1 2 1 1 1 9 22 
+CFB1 
+FN 0 1 0 0 0 1 2 1 0 1 0 1 5 1 1 0 1 1 1 1 1 7 13 
+FP 1 0 0 1 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 
+TP 1 0 1 1 1 4 0 0 1 1 1 0 3 0 0 1 0 1 0 0 0 2 9 
+P 2 0 1 2 1 6 0 0 1 1 1 0 3 0 0 1 0 1 0 0 0 2 11 
+CFB2 
+FN 0 1 0 0 0 1 1 1 1 0 1 1 5 1 1 0 1 1 1 0 1 6 12 
+FP 0 0 0 1 0 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 
+TP 1 0 1 1 1 4 1 0 0 2 0 0 3 0 0 1 0 1 0 1 0 3 10 
+P 1 0 1 2 1 5 1 0 0 2 0 0 3 0 0 1 0 1 0 1 0 3 11 
+CFB3 
+FN 0 1 0 0 0 1 0 1 1 1 1 1 5 1 1 0 1 1 1 1 1 7 13 
+FP 1 0 0 1 0 2 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2 
+TP 1 0 1 1 1 4 2 0 0 1 0 0 3 0 0 1 0 1 0 0 0 2 9 
+P 2 0 1 2 1 6 2 0 0 1 0 0 3 0 0 1 0 1 0 0 0 2 11 
+CF1 
+FN 1 1 1 1 1 5 2 1 0 1 1 1 6 0 1 1 1 1 0 1 1 6 17 
+FP 0 1 3 0 0 4 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 1 5 
+TP 0 0 0 0 0 0 0 0 1 1 0 0 2 1 0 0 0 1 1 0 0 3 5 
+P 0 1 3 0 0 4 0 0 1 1 0 0 2 1 0 0 1 1 1 0 0 4 10 
+CF2 
+FN 1 1 1 1 1 5 2 1 0 1 1 1 6 1 1 1 1 1 0 0 1 6 17 
+FP 0 0 2 1 2 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 
+TP 0 0 0 0 0 0 0 0 1 1 0 0 2 0 0 0 0 1 1 1 0 3 5 
+P 0 0 2 1 2 5 0 0 1 1 0 0 2 0 0 0 0 1 1 1 0 3 10 
+CF3 
+FN 1 1 1 1 1 5 2 1 0 1 1 1 6 0 1 1 1 1 0 1 1 6 17 
+FP 0 0 2 3 0 5 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 
+TP 0 0 0 0 0 0 0 0 1 1 0 0 2 1 0 0 0 1 1 0 0 3 5 
+P 0 0 2 3 0 5 0 0 1 1 0 0 2 1 0 0 0 1 1 0 0 3 10 
+TABLE III. shows the detection results of ConFuzzius-BI 
+and ConFuzzius on the ManuInject SCs dataset. The first line is 
+contract classification, which is divided into three defect 
+categories: Incorrectly managing permissions (IMP), Incorrectly 
+logic during asset modification (ILM) and Wrong calculation for 
+asset’s number (WCN) according to Section 3. The second line 
+is contract name, which is based on 19 contracts in ManuInject 
+SCs, corresponding to the 8 kinds of defects defined in Section 
+3. The third row is the number of defects contained in each 
+contract to be tested. CFB1-CFB3 are the 3-round detection 
+results of ConFuzzius-BI, and CF1-CF3 are the 3-round 
+detection results of ConFuzzius. Among them, P represents the 
+number of defects reported by the tool, TP represents the number 
+of true positive reports, FP represents the number of false 
+positives, and FN represents the number of false negatives. In 
+addition, we count the sum of the number of detections in the 
+last column of each contract category and the sum of the number 
+of defect reports for each row in the penultimate column Total. 
+As can be seen from the table, the detection results obtained by 
+the two tools in the three rounds of fuzzy testing do not fluctuate 
+much, i.e., stable defect detection can be performed. 
+We measure the scarcity defect detection capabilities of 
+ConFuzzius-BI and ConFuzzius by Precision and Recall. The 
+two indicators are defined as follows. 
+ܲܶ
+ܲܨ
+ 
+Pecision is the ratio of correctly reported defects to all the 
+reported defects. 
+ܲܶ
+ܰܨ 
+Recall is the ratio of correctly reported defects to all the 
+defects. 
+TABLE IV.  RRECISION AND RECALL OF CONFUZZIUS-BI AND 
+CONFUZZIUS IN SCARCITY DEFECT DETECTION 
+Round Precision-CFB Precision-CF Recall-CFB Recall-CF 
+1 0.82 0.5 0.41 0.23 
+2 0.91 0.5 0.45 0.23 
+3 0.82 0.5 0.41 0.23 
+The results of precision and recall are shown in the TABLE 
+III.  ConFuzzius-BI is s ignificantly better than ConFuzzius in 
+both precision and recall. In terms of precision, ConFuzzius-BI 
+only had 1-2 false positives (FP) in the test. We analyze and find 
+that the test oracles proposed in this paper judge whether the 
+defect is triggered according to the actual output of the 
+transaction during the test process, which can effectively avoid 
+false positives. The false positives occur in the following 
+situations: the contract under test contains asset issuance 
+functions (such as mint() minting functions, etc.). In the scenario 
+where the source code is unknown, the proposed invariant 
+cannot directly distinguish whether the additional issuance of 
+assets is caused by a defect or a normal additional issuance 
+operation. Considering the importance of digital assets and the 
+fact that additional issuance operations may affect the scarcit y 
+of digital assets, we believe that such false positives are tolerable. 
+In terms of recall, the result of ConFuzzius-BI is above 0.4, 
+surpassing ConFuzzius. The recall rates of ConFuzzius-BI and 
+ConFuzzius are low, because ConFuzzius is guided by 
+information such as code coverage and data dependencies when 
+generating test input. This method can achieve high code 
+coverage at a faster speed, but cannot effectively trigger scarcity 
+defects directly. While invariant-based test oracles need to be  
+detected based on actual output when the defect is being exposed, 
+recall depends on the test input being able to trigger the defect. 
+81
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 10 ---
+
+Based on the above analysis, as for RQ 2, the detection 
+framework proposed in this paper can detect scarcity defects of 
+digital assets with high precision. While the recall performance 
+is average, we will study the test input generation method in 
+future work to obtain test inputs that can more effectively trigger 
+scarcity defects. 
+3) Experiment 3: Comparison of ConFuzzius-BI and 
+ConFuzzius 
+In terms of defect detection effects of different categories, 
+we selected the data of the second round of fuzzing testing (the 
+difference between the three rounds is small), and counted the 
+detection results of ConFuzzius-BI and ConFuzzius on three 
+types of defects, as shown in Fig. 16. 
+ 
+Fig. 16. Result of ConFuzzius-BI and ConFuzzius in different category of 
+scarcity defects 
+The abscissa is Incorrectly managing permissions (IMP), 
+Incorrectly logic during asset modification (ILM) and Wrong 
+calculation for asset ’s number (WCN). ConFuzzius-BI has a 
+good detection effect on the defects of the IMP category, can 
+detect 4 out of 5 defects, and only produces 1 false positive, 
+while the ConFuzzius has a poor detection effect on the defects 
+of the IMP category, and cannot detect the defects of the IMP 
+category. The defects are found effectively, and there are 5 false 
+positives. ConFuzzius-BI is slightly better than ConFuzzius in 
+the defects of ILM category. And for the defects of WCN 
+category, the two methods get the same result. We analyze the 
+reasons and find that no test oracles capable of IMP category 
+defects in ConFuzzius, and effective detection cannot be 
+performed. The five false positive defects are all related to 
+integer overflow, which also shows that the test oracles based on 
+the predefined pattern have a high false positive rate. 
+For RQ 3, the above results show that this paper can 
+supplement the existing testing tools and improve the scarcity 
+defect detection capabilities of the existing tools. 
+To conclusion, our method can effectively detect scarcity 
+defects and also can enhance other smart contact tools such as 
+fuzzing tool. 
+VI. R
+ELATED WORK
+Smart contracts based on blockchain platforms are often 
+used to manage BDA, and their security is also highly valued. 
+Research related to smart contract defect detection has received 
+extensive attention. 
+In the research of smart contract defect types, Atzei et al. 
+[15] systematically expounded the security defects of Ethereum 
+and its high-level programming language Solidity for the first 
+time, and divided 12 Ethereum smart contract defects into three 
+categories: Solidity, EVM and blockchain. Dika et al. [16] 
+studied the existing defects and added new defect types based 
+on the classification method of Atzei et al. Praitheeshan et al . 
+[17] focused on the analysis of known specific smart contract 
+security issues, from the perspective of the internal mechanism 
+of smart contracts and software security, summed up 6 
+blockchain-level defects, 19 software security-related issues and 
+16 flaws at the Ethereum and Solidity levels. Dingman et al. [18] 
+pointed out the problem that current classification methods are 
+not structured enough, and used the bug-framework (BF) 
+developed by NIST to conduct the first formal classification of 
+smart contract defects. Staderini et al. [19] systematically 
+classified Ethereum Solidity smart contract defects based on 
+CWE for the first time, summed up 28 defects, and elaborated 
+the details of the defects. Zhang et al. [12] pointed out that the 
+current research does not cover all known defects and lacks 
+detailed defect detection criteria. Then they classified 49 defects 
+based on the IEEE Standard Classification For Software 
+A n o m a l i e s .  C h e n  e t  a l .  [ 2 ]  c o llected information about smart 
+contract defects from the Ethereum StackExchange, summed up 
+20 contract defects, and analyzed them from the negative impact 
+of defects on security, usability, performance, maintainability  
+and reusability. Rameder [20] carried out a systematic literature 
+and tool review on smart contract vulnerabilities and detection 
+methods and collected 54 smart contract vulnerabilities based on 
+the DASP TOP 10 andthe SWC registry. 
+In terms of smart contract defect detection technology, 
+Oyente[21] is the earliest tool for smart contract analysis. It can 
+perform symbolic execution at the bytecode level of Ethereum 
+Smart Contract (ESC) to detect vulnerabilities. Based on 
+Oyente, Osiris[22] focuses on ESC integer overflow and detects 
+three integer overflow vulnerabilities in contracts through 
+symbolic execution technology. Maian[23] considers the multi-
+transaction attack on the basis of Oyente, which can detect 
+greedy contracts, squandering contracts, and suicide contracts.  
+Securify[24] uses the Souffle Datalog solver to statically 
+analyze the EVM bytecode to check whether the contract 
+semantics conform to the safe mode. Smartcheck[25] can 
+convert the source code into XML-based intermediate 
+representation, and then check for vulnerabilities based on 
+XPath patterns. Soliditycheck [26] defines vulnerability patterns 
+based on regular expressions from the source level, checks for 
+potential vulnerabilities in contracts, and can insert code into the 
+code to prevent vulnerabilities from being exploited. Slither [27] 
+is a static analysis framework that extracts contract information 
+through program analysis techniques such as data flow and taint 
+analysis. In terms of dynamic defect detection technology, Jiang 
+et al. [28][29] proposed the first ESC-oriented security defect  
+fuzzing test framework ContractFuzzer. ContractFuzzer can 
+randomly generate test input that conforms to the calling syntax 
+of the contract by analyzing the ABI interface of ESC. Besides, 
+they define 7 test oracles to detect defects. Wstholz and 
+Christakis [30] proposed a grey-box fuzzing tool Harvey, which 
+could generate new inputs by analyzing the explored execution 
+paths and improve test coverage more efficiently. Nguyen et al. 
+[31] constructed the ESC fuzzing framework sFuzz based on 
+AFL, which uses a lightweight multi-objective adaptive strategy 
+to generate test inputs and improve the efficiency of fuzzing. 
+Choi et al. [32] combined static analysis and fuzzing and 
+82
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 11 ---
+
+proposed SMARTIAN, which generated transaction sequences 
+through static analysis and improved the efficiency of fuzzing 
+testing. For the problem that the smart contract testing tool can 
+only detect some specific types of deficiencies, Liu et al. 
+[33][34] proposed a semantic test judgment method based on 
+invariant analysis, and developed a fuzzing test tool 
+ContractMaster, which effectively reduces the false positive rate 
+of ESC defect detection, and can detect ESCs defects outside the 
+established pattern. We regarded the ESC test generation 
+problem as a Pareto minimization problem. In order to achieve 
+the goal of minimizing uncovered branches, test time, and gas 
+consumption, we used random and NSGA-II multi-objective 
+algorithm to find both high branch coverage and low test 
+cost[35]. 
+In addition, some scholars have researched the evaluation 
+method of smart contract test quality. Wang et al. [36] proposed 
+the concept of transaction basic path set and bounded transaction 
+and defined a series of test coverage based on these two 
+concepts. We [6] introduced mutation testing into ESC testing 
+for the first time, and designed 15 new mutation operators from 
+the characteristics of the ESC programming language. Based on 
+this, we implemented the mutation testing tool MuSC [37], and 
+the branch coverage evaluation method. Compared with the 
+coverage-based method, our method can effectively improve the 
+defect detection ability of the test case set. Based on the wor k 
+[6] and [37], we further proposed a mutation testing tool 
+MuIESC[13] for ESC integer overflow defects. Barboni et al. 
+[38] extended the ESC mutation operators, designed 25 Solidity-
+specific and 19 general mutation operators, and implemented the 
+mutation testing tool SuMo. 
+Existing research gives different classifications of smart 
+contract defects from the perspectives of defect level, general  
+standard, defect impact, domain knowledge, etc. The analysis 
+and classification methods for smart contract defects mainly 
+focus on the code attributes of defects. This paper is the first to 
+analyze the defects of smart contracts from the perspective of 
+scarcity of digital assets. We analyze the deficiencies of smar t 
+contracts in encoding and managing digital assets, and explain 
+the causes and effects of the defects. In terms of defect detection, 
+we analyze the invariants in the transaction process of 
+blockchain digital assets and define new test oracles based on 
+the invariants. Compared with existing methods, our method can 
+detect scarcity defects from the actual output of transaction 
+execution and has the advantage of a low false positive rate. In 
+addition, the test oracles proposed in this paper can be combined 
+with existing methods to supplement existing research and 
+contribute to the security of smart contract digital assets. 
+VII. C
+ONCLUSION 
+T h i s  p a p e r  d e f i n e s  t h e  s c a r c i t y  d e f e c t  o f  d i g i t a l  a s s e t s  i n  
+blockchain smart contracts for the first time and describes the  
+causes, types, and effects of scarcity defects. We propose a 
+method for detecting scarcity defects in smart contract digital  
+assets based on invariant analysis. We figure out the invariants 
+existing in the BDA transaction process and use them as test 
+oracles to detect BDA scarcity defects. The experimental results 
+show that the method in this paper has certain effectiveness in  
+BDA scarcity defect detection. The current test input generation 
+effect for scarcity detection could be better. In future work, we 
+will study more effective test input generation methods to 
+improve BDA scarcity defect detection performance. 
+A
+CKNOWLEDGMENT 
+This work was supported by the National Key R&D Program 
+of China No.2018YFB1403400, the Comprehensive Research 
+on Equipment Items No.LJ20212C011118, the General Project 
+of Basic Natural Science in Colleges and Universities of Jiangsu 
+Province No.21KJB520027, the Open Project Program of the 
+State Key Laboratory for Novel Software Technology (Nanjing 
+University) No.KFKT2022B10, the Key Project of University 
+Education Information Research No.2021JSETKT023, the 
+Project of University-Industry Collaborative Education 
+No.202002180001, and the Frontier Innovation Project of the 
+Basic Frontier Science and Technology Innovation Project of 
+the Army Engineering University NO.KYZYJQZL2203. 
+R
+EFERENCES 
+[1] M. Ren, Z. Yin, F. Ma, Z. Xu, Y. Jiang, C. Sun, H. Li, and Y. C ai, 
+“Empirical evaluation of smart contract testing: what is the best choice?,” 
+in Proceedings of the 30th ACM SIGSOFT International Symposium on 
+Software Testing and Analysis, Virtual, Denmark, 2021, pp. 566–579. 
+[2] J. Chen, X. Xia, D. Lo, J. Grundy, X. Luo and T. Chen, "Definin g Smart 
+Contract Defects on Ethereum," in IEEE Transactions on Software  
+Engineering, vol. 48, no. 1, pp. 327-345, 1 Jan. 2022, doi: 
+10.1109/TSE.2020.2989002. 
+[3] S. Blackshear, E. Cheng, D. L. Dill, V. Gao, B. Maurer, T. Nowa cki, A. 
+Pott, S. Qade er, D. R. Rain, and S. Sezer, “Move: A language with 
+programmable resources,” Libra Assoc, 2019. 
+[4] T. Xie, “Augmenting Automatically Generated Unit -Test Suites with 
+Regression Oracle Checking,” in European Conference on Object-
+Oriented Programming. Springer, Berlin, Heidelberg, 2006, pp. 380-403. 
+[5] M. Jiang, M. A. Munawar, T. Reidemeister, and P. A. Ward, "Dete ction 
+and diagnosis of recurrent faults in software systems by invari ant 
+analysis." In 2008 11th IEEE High Assurance Systems Engineering  
+Symposium, 2008, pp. 323-332. 
+[6] H. Wu, X. Wang, J. Xu, W. Zou, L. Zhang, and Z. Chen, “Mutation testing 
+for ethereum smart contract,” arXiv preprint arXiv:1908.03707, 2019. 
+[7] G. Wood, “Ethereum: A secure decentralised generalised transact ion 
+ledger,” Ethereum project yellow p aper, vol. 151, no. 2014, pp. 1-32, 
+2014. 
+[8] Y. Zhu, W. Song, D. Wang, D. Ma, and W. C.- C. Chu, “TA -SPESC: 
+Toward Asset-Driven Smart Contract Language Supporting Ownershi p 
+Transaction and Rule- Based Generation on Blockchain,” IEEE 
+Transactions on Reliability, vol. 70, no. 3, pp. 1255-1270, 2021. 
+[9] M. Kaleem, A. Mavridou, and A. Laszka, “Vyper: A security comparison 
+with solidity based on common vulnerabilities澿” In 2020 2nd Conference 
+on Blockchain Research & Applications for Innovative Networks a nd 
+Services (BRAINS). IEEE, 2020. p. 107-111. 
+[10] M. Demir, M. Alalfi, O. Turetken, and A. Ferworn, “Security Sme lls in 
+Smart Contracts,” in 2019 IEEE 19th International Conference on  
+Software Quality, Reliability and Security Companion (QRS-C), 2 019, 
+pp. 442-449. 
+[11] M. Soud, G . Liebel, and M. Hamdaqa, “A Fly in the Ointment: An 
+Empirical Study on the Characteristics of Ethereum Smart Contracts Code 
+Weaknesses and Vulnerabilities,” arXiv preprint arXiv:2203.1485 0, 
+2022. 
+[12] P. Zhang, F. Xiao, and X. Luo, “A framework and dataset for bugs in 
+ethereum smart contracts ,” in 2020 IEEE International Conference on 
+Software Maintenance and Evolution (ICSME). IEEE, 2020. p. 139-150. 
+[13] J. Sun, S. Huang, C. Zheng, T. Wang, C. Zong, and Z. Hui, “Muta tion 
+testing for integer overflow in ethereum sm art contracts,” Tsinghua 
+Science and Technology, vol. 27, no. 1, pp. 27-40, 2021. 
+[14] C. F. Torres, A. K. Iannillo, A. Gervais, and R. State, “ConFuzzius: A 
+Data Dependency-Aware Hybrid Fuzzer for Smart Contracts ,” in 2021 
+83
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 12 ---
+
+IEEE European Symposium on Security and Privacy (EuroS&P). IEEE , 
+2021. p. 103-119. 
+[15] N. Atzei, M. Bartoletti, and T. Cimoli, “A survey of attacks on ethereum 
+smart contracts (sok) ,” in International conference on principles of 
+security and trust. Springer, Berlin, Heidelberg, 2017. p. 164-186. 
+[16] A. Mense, and M. Flatscher, “Security vulnerabilities in ethereum smart 
+contracts,” in Proceedings of the 20th international conference on 
+information integration and web-based applications & services. 2018. p. 
+375-380. 
+[17] P. Praitheeshan, L. Pan, J . Yu, J. Liu, and R. Doss, “Security analysis 
+methods on ethereum smart contract vulnerabilities: a survey,” arXiv 
+preprint arXiv:1908.08605, 2019. 
+[18] W. Dingman, A. Cohen, N. Ferrara , A. Lynch, P. Jasinski, P. E. Black, 
+and L. Deng, “Defects and vulnerabilit ies in smart contracts, a 
+classification using the NIST bugs framework,” International Jo urnal of 
+Networked and Distributed Computing, vol. 7, no. 3, pp. 121-132, 2019. 
+[19] M. Staderini, C. Palli and A. Bondavalli, "Classification of Et hereum 
+Vulnerabilities and their Propagations," 2020 Second Internatio nal 
+Conference on Blockchain Computing and Applications (BCCA), 202 0, 
+pp. 44-51 
+[20] H. Rameder, M. Di Angelo, and G. Salzer, “Review of automated 
+vulnerability analysis of smart contracts on Ethereum,”  Front. 
+Blockchain, 2022, 5. 
+[21] L. Luu, D.H. Chu, H. Olickel, P. Saxena, and A. Hobor, “Making smart 
+contracts smarter,” in Proceedings of the 2016 ACM SIGSAC conference 
+on computer and communications security. 2016. p. 254-269. 
+[22] C. F. Torres, J. Schütte, and R. State, “Osiris: Hunting for integer bugs in 
+ethereum smart contracts,” in Proceedings of the 34th Annual Computer 
+Security Applications Conference. 2018. p. 664-676. 
+[23] I. Nikolić, A. Kolluri, I. Sergey, P. Saxena, and A. Hobor, “ Finding the 
+greedy, prodigal, and suicidal contracts at scale ,” in Proceedings of the 
+34th annual computer security applications conference. 2018. p. 653-663. 
+[24] P. Tsankov, A. Dan, D. Drachsler-Cohen, A. Gervais, F. Buenzli, and M. 
+Vechev, “Securify: Practical security analysis of smart contracts ,” i n  
+Proceedings of the 2018 ACM SIGSAC Conference on Computer and 
+Communications Security. 2018. p. 67-82. 
+[25] S. Tikhomirov, E. Voskresenskaya , I. Ivanitskiy, R. Takhaviev, E. 
+Marchenko, and Y. Alexandrov, 
+“Smartcheck: Static analysis of ethereum 
+smart contracts ,” in Proceedings of the 1st International Workshop on 
+Emerging Trends in Software Engineering for Blockchain. 2018. p. 9-16. 
+[26] P. Zhang, F. Xiao, and X. Luo , “SolidityCheck: Quickly detecting smart 
+contract problems through regular e xpressions,” arXiv preprint 
+arXiv:1911.09425, 2019. 
+[27] J. Feist, G. Grieco and A. Groce, “Slither: A Static Analysis Framework 
+for Smart Contracts, ” 2019 IEEE/ACM 2nd International Workshop on 
+Emerging Trends in Software Engineering for Blockchain (WETSEB) , 
+2019, pp. 8-15 
+[28] B. Jiang, Y. Liu and W. K. Chan, “ContractFuzzer: Fuzzing Smart 
+Contracts for Vulnerability Detection, ” 2018 33rd IEEE/ACM 
+International Conference on Automated Software Engineering (ASE ), 
+2018, pp. 259-269 
+[29] X. Mei, I. Ashraf, B. Jiang, and  W. K. Chan, "A fuzz testing se rvice for 
+assuring smart contracts," in 2019 IEEE 19th International Conference on 
+Software Quality, Reliability and Security Companion (QRS-C), 2 019: 
+IEEE, pp. 544-545. 
+[30] V. Wüstholz, and M. Christakis, “Harvey: A greybox fuzzer for smart 
+contracts,” Proceedings of the 28th ACM Joint Meeting on European 
+Software Engineering Conference and Symposium on the Foundations of 
+Software Engineering. 2020: 1398-1409. 
+[31] T. D. Nguyen, L. H. Pham, J. Sun, Y. Lin and Q. T. Minh, “sFuzz: An 
+Efficient Adaptive Fuzzer for Solidity Smart Contracts ,” 2020 
+IEEE/ACM 42nd International Confer ence on Software Engineering 
+(ICSE), 2020, pp. 778-788. 
+[32] J. Choi, D. Kim, S. Kim, G. Grieco, A. Groce and S. K. Cha, 
+“SMARTIAN: Enhancing Smart Contract Fuzzing with Static and 
+Dynamic Data-Flow Analyses ,” 2021 36th IEEE/ACM International 
+Conference on Automated Software Engineering (ASE), 2021, pp. 2 27-
+239, doi: 10.1109/ASE51524.2021.9678888. 
+[33] H. Wang, Y. Liu, Y. Li, S.-W. Lin et al., “Oracle-supported dynamic 
+exploit generation for smart contracts,” in IEEE  Transactions on 
+Dependable and Secure Computing, vol. 19, no. 3, pp. 1795-1809, 1 May-
+June 2022, doi: 10.1109/TDSC.2020.3037332. 
+[34] H. Wang, Y. Li, S.-W. Lin, L. Ma, and Y. Liu, “Vultron: catching 
+vulnerable smart contracts once and for all ,” in 2019 IEEE/ACM 41st 
+International Conference on Soft ware Engineering: New Ideas and  
+Emerging Results (ICSE-NIER), 2019: IEEE, pp. 1-4. 
+[35] X .  W a n g ,  H .  W u ,  W .  S u n ,  a n d  Y .  Z h a o ,  “Towards generating cost-
+effective test-suite for Ethereum smart contract, ” in 2019 IEEE 26th 
+International Conference on Soft ware Analysis, Evolution and 
+Reengineering (SANER), 2019: IEEE, pp. 549-553. 
+[36] X. Wang, Z. Xie, J. He, G. Zhao, and R. Nie, “Basis path coverage criteria 
+for smart contract application testing, ” in 2019 International Conference 
+on Cyber-Enabled Distributed Computing and Knowledge Discovery 
+(CyberC), 2019: IEEE, pp. 34-41. 
+[37] Z. Li, H. Wu, J. Xu, X. Wang, L. Zhang, and Z. Chen, “MuSC: A tool for 
+mutation testing of ethereum smart contract, ” in 2019 34th IEEE/ACM 
+International Conference on Automated Software Engineering (ASE ), 
+2019: IEEE, pp. 1198-1201. 
+[38] M. Barboni, A. Morichetta, and A. Polini, "Sumo: A mutation tes ting 
+strategy for solidity smart contracts," in 2021 IEEE/ACM Intern ational 
+Conference on Automation of Software Test (AST), 2021: IEEE, pp. 50-
+59. 
+ 
+84
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:26:55 UTC from IEEE Xplore.  Restrictions apply. 

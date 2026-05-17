@@ -1,0 +1,863 @@
+
+
+--- PAGE 1 ---
+
+AutoMESC: Automatic Framework for Mining and
+Classifying Ethereum Smart Contract Vulnerabilities
+and Their Fixes
+Majd Soud∗, Ilham Qasse ∗, Grischa Liebel ∗Mohammad Hamdaqa∗†
+∗Department of Computer Science, Reykjavik University, Reykjavik, Iceland
+†Department of Computer and Software Engineering, Polytechnique Montreal, Montreal, Canada
+∗majd18@ru.is, ilham20@ru.is, grischal@ru.is, mhamdaqa@ru.is, †mhamdaqa@polymtl.ca
+Abstract—Due to the risks associated with vulnerabilities in
+smart contracts, their security has gained signiﬁcant attention
+in recent years. However, there is a lack of open datasets on
+smart contract vulnerabilities and their ﬁxes that allows for data-
+driven research. Towards this end, we propose an automated
+framework for mining and classifying Ethereum’s smart contract
+vulnerabilities and their corresponding ﬁxes from GitHub and
+from the Common Vulnerabilities and Exposures (CVE) records
+in the National Vulnerability Database. We implemented the
+proposed method in a fully automated framework, which we
+call AutoMESC. AutoMESC uses seven of the most well-known
+smart contract security tools to classify and label the collected
+vulnerabilities based on vulnerability types. Furthermore, it
+collects metadata that can be used in data-intensive smart con-
+tract security research (e.g., vulnerability detection, vulnerability
+classiﬁcation, severity prediction, and automated repair). We
+used AutoMESC to construct a sample dataset and made it
+publicly available. Currently, the dataset contains 6.7K smart
+contract vulnerability-ﬁx pairs written in Solidity. We assess
+the quality of the constructed dataset in terms of accuracy,
+provenance, and relevance, and compare it with existing datasets.
+AutoMESC is designed to collect data continuously and keep the
+corresponding dataset up-to-date with newly discovered smart
+contract vulnerabilities and their ﬁxes from GitHub and CVE
+records.
+Index Terms —Ethereum, Smart contracts, Blockchain, Au-
+tomation, Software security, Vulnerability
+I. I NTRODUCTION
+Smart contracts are computerized self-executing contracts
+that contain clauses that are enforced once certain conditions
+are met [1]. The concept of smart contract was ﬁrst introduced
+in 1996 by Szabo [2]. However, due to technology limitations
+at that time, the ﬁrst real-world implementation of a smart
+contract was developed by the Ethereum blockchain platform
+in 2014 [3].
+The evolution of smart contracts has enabled blockchain
+technology to grow rapidly and has led to the adoption of
+decentralized applications in various ﬁelds such as the Internet
+of Things (IoT), supply chain management, and identity man-
+agement [4]. While smart contracts have the potential to re-
+shape how businesses are carried out, several challenges need
+to be addressed [4] that are not commonly found in traditional
+software development [5], [6]. For instance, immutability of
+smart contracts [7] can lead to ﬁnancial losses, such as the
+infamous DAO attack that led to a theft of approximately 50
+million US dollars [8].
+To improve the security of smart contracts, several methods
+and tools have been suggested to detect and ﬁx security vulner-
+abilities in smart contract source code [9]. For evaluation, these
+contributions rely on existing datasets [10], [11]. However,
+existing datasets, e.g., [7], [12]–[14], are limited in one of the
+following ways: (i) collecting and labeling the data is time and
+resource-intensive, e.g., [12], (ii) they are limited in terms of
+the amount of metadata they contain, e.g., [13], (iii) they are
+incompletely labeled or classiﬁed, e.g., [15], (iv) ﬁxes of the
+labeled vulnerabilities are not considered, e.g, [14], and (v)
+they are not updated regularly, over time resulting in invalid
+or outdated data, e.g. [7].
+To address these limitations, we propose a method to
+automatically mine, classify and label smart contract vulner-
+abilities and corresponding ﬁxes from GitHub 1 and CVE 2
+records. We implement the proposed method in a fully auto-
+mated framework, AutoMESC, that curates and classiﬁes the
+collected vulnerabilities based on their Common Weakness
+Enumeration(CWE) and vulnerability types using 7 of the
+most well-known smart contract security tools in the literature.
+We target Ethereum smart contracts written in Solidity 3 and
+Vyper4, the two most common languages for Ethereum smart
+contracts. AutoMESC places an emphasis on extracting a large
+number of attributes, so that the resulting datasets can be used
+for use cases that rely on large number of labeled data, e.g.,
+machine learning (ML) applications.
+Contributions. To summarize the most salient contributions
+of our research, we:
+1) provide a comprehensive survey and comparison of
+the available datasets for smart contract vulnerabilities
+written in the two most popular Ethereum languages,
+Solidity and Vyper. To the best of our knowledge, this
+is the ﬁrst study of existing Ethereum smart contract
+vulnerability datasets.
+2) present a method for mining and classifying smart
+contract vulnerabilities and corresponding ﬁxes from
+1https://github.com/
+2https://cve.mitre.org/
+3https://docs.soliditylang.org/en/v0.8.13/
+4https://vyper.readthedocs.io/en/stable/
+410
+2023 49th Euromicro Conference on Software Engineering and Advanced Applications (SEAA)
+2376-9521/23/$31.00 ©2023 IEEE
+DOI 10.1109/SEAA60479.2023.00068
+2023 49th Euromicro Conference on Software Engineering and Advanced Applications (SEAA) | 979-8-3503-4235-2/23/$31.00 ©2023 IEEE | DOI: 10.1109/SEAA60479.2023.00068
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:33:10 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 2 ---
+
+GitHub and CVE records. We implement the proposed
+method in an automated framework (i.e., AutoMESC).
+3) present a sample dataset with statistics extracted using
+AutoMESC. Finally, we evaluate the quality of this
+dataset in terms of accuracy, relevance, and provenance.
+The dataset and AutoMESC framework are publicly available
+at https://github.com/majdsoud/AutoMESC-Framework.
+II. R ELA TEDWORK
+This section surveys existing smart contract vulnerability
+datasets, related tools, and existing research gaps.
+A. Smart Contracts Vulnerability Datasets
+Numerous smart contract vulnerability-related datasets have
+been developed over the last few years. Each of the pro-
+posed datasets are unique and have different strengths and
+weaknesses. We identiﬁed relevant datasets using Google’s
+dataset search engine5 and the keywords“smart contract vul-
+nerabilities”, “smart contract ﬁxes”, and “smart contracts”6.
+We excluded datasets not related to Ethereum smart contract
+vulnerabilities and considered only datasets with published
+papers/preprints or a public GitHub repository. Finally, we
+excluded datasets that only contained sample contracts, as they
+are not relevant to the scope of this paper. Detailed information
+about the included and excluded datasets is available publicly
+7. We included ﬁve studies and corresponding datasets:
+Y ashavant et al. [12] constructed a dataset called ScrawlD of
+real world Ethereum smart contracts labeled with vulnerabili-
+ties. It was created to support unbiased evaluation of existing
+tools for analyzing smart contracts. The dataset has 6.7k
+labeled Ethereum smart contracts extracted from Etherscan8.
+Durieux et al. [13] presented two novel datasets with the
+goal of evaluating the precision of smart contract analysis
+tools. The ﬁrst dataset consists of 69 annotated vulnerable
+smart contracts and the second consists of 47,518 contracts
+extracted from Etherscan. The ﬁrst dataset is curated and
+labeled with the location and category of the vulnerabilities,
+while the second dataset consists of smart contract samples.
+Since we consider datasets with vulnerabilities and/or ﬁxes,
+we only include the ﬁrst dataset.
+Ren et al. [14] constructed a dataset with 46,186 con-
+tracts crawled from Etherscan, SolidiFI repository, CVE and
+Smart Contract Weakness Classiﬁcation and Test Cases library,
+only some of which are labeled. The dataset is available on
+GitHub9. The labeled dataset has a total of 350 artiﬁcially
+constructed contracts and 214 conﬁrmed vulnerable contracts.
+Zhang et al. [7] constructed a dataset called Jiuzhou. It
+consists of 176 smart contracts with vulnerabilities. It provides
+two contracts for every type of the studied vulnerability: one
+with the vulnerability and one without it.
+5https://datasetsearch.research.google.com/
+6At the end of March 2022.
+7https://doi.org/10.5281/zenodo.6762730
+8etherscan.io
+9https://github.com/renardbebe/Smart-Contract-Benchmark-Suites
+Gigahorse benchmarks10 consists of a collection of
+Ethereum smart contracts in source and binary format, labeled
+with respective vulnerabilities. Some contracts in this dataset
+have been derived from Durieux et al. [13].
+B. Automated Tools
+This section presents an overview of the related automated
+tools to AutoMESC including general purpose tools for mining
+vulnerabilities.
+Ferreira et al. [16] introduced SmartBugs, an automated
+framework to analyze smart contracts written in Solidity based
+on 19 security analysis tools. The tool does not collect or
+construct datasets. The framework was used to label the
+aforementioned dataset in [13].
+CVEﬁxes [10] is a dataset and an automated collection tool
+that collects vulnerable code and corresponding ﬁxes from
+open-source software repositories. CVEﬁxes supports data
+collection from multiple programming language repositories.
+However, the CVEﬁxes dataset does not contain any vulner-
+able smart contract code. In addition, CVEﬁxes relies solely
+on CVE to classify code vulnerabilities. This is not enough
+in the case of smart contracts, as there are very few CVE
+records for smart contracts. Furthermore, smart contracts have
+unique vulnerabilities such as re-entrancy, integer arithmetic
+errors, or extra gas consumption. These vulnerabilities can not
+be detected by traditional general-purpose security tools, and
+require specialized tools in smart contracts to label and classify
+them.
+C. Research Gaps
+Based on the related datasets and frameworks, we identiﬁed
+the following research gaps:
+Datasets that support data-driven approaches are scarce.
+Most datasets were not created for supporting data-driven
+research in the ﬁeld of smart contracts vulnerabilities or
+ﬁxes. Existing datasets are constructed with the purpose of
+evaluating state-of-the-art tools. For instance, [12] and [14]
+aim to eliminate bias in assessing smart contracts security
+analysis tools. Also, [13] and [7] support the evaluation of
+smart contract security analysis tools.
+Most available datasets are not labeled or contain only a few
+labeled vulnerable contracts. These are very general datasets,
+where researchers need to conduct labeling and pre-processing
+to utilize the data with data-driven models. Therefore, there is
+a need for datasets with diverse samples of smart contract vul-
+nerabilities and their ﬁxes for reliable training and evaluation
+of ML approaches [17]–[19].
+Existing datasets are not updated regularly.Several vul-
+nerability types become deprecated over time, and there is a
+need to collect vulnerabilities that developers encounter on a
+day-to-day basis.
+In the labeled datasets, ﬁxes are not addressed. There
+is a lack of databases covering smart contract vulnerability
+ﬁxes or the relationships among them. This limits research
+10https://github.com/nevillegrech/gigahorse-benchmarks
+411
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:33:10 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 3 ---
+
+that requires both vulnerable and ﬁxed code. There is no
+variation in the level of granularity of labeled datasets,
+since most of them are at the contract level. According
+to [20], levels of granularity and the precise location of a
+vulnerability in the dataset are ﬁner than the widely used
+granularity of programs and ﬁles. Also, [21] conclude that ﬁle-
+level granularity decreases precision and recall performance of
+analysis tools. Thus, multiple granularity levels are needed to
+support data-driven research on smart contracts.
+There is a lack of datasets that support Vyper Ethereum
+smart contract language research. In our review, we only
+found one dataset containing smart contracts written in Vyper
+[22]. However, at the time of writing this paper there is no
+publicly available labeled dataset of Vyper smart contract
+vulnerabilities. This is an important shortcoming, since there
+are many recently disclosed Vyper-related vulnerabilities with
+high severity in the NVD database e.g. CVE-2022-2484511.
+To address these research gaps, AutoMESC (1) classiﬁes
+and labels smart contracts vulnerabilities in various ways, (2)
+supports a broad range of smart contract vulnerability types
+(i.e., 36 types), (3) includes vulnerable smart contract code
+and the corresponding ﬁxes (n=6.7K) at different levels of
+granularity, and (4) supports regular updates.
+III. D ETAILS OF AUTOMESC
+In this section, we describe the proposed method to mine,
+classify and label smart contract vulnerabilities and ﬁxes as a
+fully automated framework, AutoMESC.
+Figure 1 illustrates the high-level architecture of Au-
+toMESC, which is composed of three main components: Data
+Collector, Data Preprocessor, and Tool Executor. The Data
+Collector (DC) mines existing repositories to collect data from
+GitHub and CVE records and stores the extracted data in a
+relational database. The Data Preprocessor (DP) pre-processes
+stored data. The Tool Executor (TE) runs seven vulnerability
+detection tools on the data to label the vulnerabilities and
+ﬁnally stores the ﬁnal data. Results are stored in the Database,
+and the Automator component automates the process of col-
+lecting and analyzing data.
+A. Data Collection Methodology
+The data ﬂow process (left-hand side of Figure 1) starts
+with automatic mining and collection of data from open-
+source software (OSS) projects on GitHub and NVD. Using
+the GitHub API, it automatically collects vulnerability-ﬁx pairs
+that developers have contributed, written in Solidity or Vyper.
+It also automatically collects vulnerability records (CVEs)
+using the JSON vulnerability feed published by the NVD
+database, organized by the year of origin. In order to keep
+up to date with newly discovered and patched smart con-
+tract vulnerabilities, the automatic collection is continuously
+repeated from both OSS projects hosted on GitHub and the
+NVD database.
+11https://nvd.nist.gov/vuln/detail/CVE-2022-24845
+1) Mining OSS projects: The main source of smart con-
+tract vulnerabilities and corresponding ﬁxes in AutoMESC is
+GitHub. AutoMESC starts by extracting all the projects hosted
+on GitHub with either Solidity or Vyper as their main lan-
+guage. AutoMESC then retrieves all related metadata for the
+projects and stores them in the database. AutoMESC collects
+all commits related to vulnerabilities and ﬁxes using regular
+expressions based on selected keywords and related to“smart
+contract”, “Solidity”, “Vyper” and “Ethereum”, based on the
+common keywords associated with vulnerabilities presented
+by Bosu et al. [23].All commit ﬁxes are collected and then
+ﬁltered automatically, as described next in the pre-processing
+methodology. Vulnerable code is automatically mapped to a
+corresponding ﬁx via a hash, resulting in vulnerability-ﬁx
+pairs that contain both the code before and after correction.
+Finally, AutoMESC collects the ﬁles and methods in which the
+vulnerability and the corresponding ﬁx occurred, and maps
+them together. This results in multiple levels of granularity,
+i.e., on ﬁle, method, and line level.
+2) Mining CVE Records:AutoMESC collects all published
+CVEs related to Ethereum smart contracts until the last
+published CVE on the date of collection by retrieving the
+published JSON feeds from the NVD server (i.e., Step 1 in
+Figure 1). It then aggregates and processes the JSON ﬁles
+to remove duplicate CVEs. Afterwards, it collects and stores
+details about each vulnerability CVE such as CWE, published
+date, last modiﬁed date, and CVSS severity score (i.e., Step 2
+in Figure 1). More details about the collected information are
+listed in Section IV.
+3) Automation:The framework runs in the background and
+automatically collects newly posted vulnerabilities from OSS
+projects on GitHub and newly disclosed CVEs on the NVD
+database every two hours. The ﬁrst time AutoMESC is run, it
+collects all data from 201612 onwards.
+B. Data Preprocessing Methodology
+AutoMESC preprocesses the collected data (center of Fig-
+ure 1) from GitHub automatically on commit and on code
+level. On commit level, it excludes any commits that have no
+code and only considers commits that affect Solidity (.sol) and
+Vyper (.vy) ﬁles. AutoMESC removes comments and white
+spaces automatically from the ﬁles, before storing them in the
+database.
+C. Tool Execution Methodology
+AutoMESC executes (right-hand side of Figure 1) vulnera-
+bility detection tools on the collected data and labels the data
+based on the output of the tools.
+1) Selected Tools: In order to label the collected vulner-
+abilities in AutoMESC, we employ available smart contract
+state-of-the-art analysis tools for both Solidity and Vyper (as
+discussed in Section II). We selected 7 tools, as shown in Table
+I, that:
+• detect vulnerabilities in smart contracts and identify their
+types.
+12The ﬁrst attack on smart contracts was the DAO attack in 2016 [24].
+412
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:33:10 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 4 ---
+
+Fig. 1: AutoMESC Framework High-Level Architecture
+Fig. 2: AutoMESC Dataset Schema
+• take as input either a Solidity (.sol) or Vyper (.vy) source
+code ﬁle.
+• are publicly available and based on Docker. Docker facil-
+itates the portability of our framework and the scalability
+of our contract analysis.
+2) Vulnerability Labeling: AutoMESC can detect up to 36
+unique vulnerabilities based on the selected tools. However,
+some tools detect the same vulnerability using different names.
+We mapped the tools’ vulnerabilities to the proposed vulnera-
+bility type classiﬁcation in [25] to unify vulnerability labeling.
+Table I shows a sample of supported vulnerabilities and the
+uniﬁed label used by AutoMESC. The symbol “ - ” indicates
+that the tool does not detect the vulnerability.
+Each tool selected for vulnerability detection in AutoMESC
+is neither sound nor complete. In some cases, a tool may
+generate a high number of false positives or false negatives.
+Therefore, we use the majority rule to label if a vulnerability
+exists in the data or not.
+The process of labeling data as a vulnerability includes the
+following steps:
+1) Collect the output of all selected tools for each collected
+data.
+2) For each output, identify the detected vulnerability name
+and the location of the vulnerability (line number).
+3) Based on the mapping in Table I, unify the vulnerability
+name.
+4) Apply the majority rule to label the collected data.
+AutoMESC will label a vulnerability if at least 50% of
+the tools that detect this vulnerability report the same
+vulnerability at the same position.
+AutoMESC uses keyword matching to detect commits ﬁx-
+ing vulnerabilities. In practice, this method could generate
+considerable noise. To handle this type of noise, AutoMESC
+analyses the ﬁxed versions using the selected tools and checks
+whether the same vulnerability is detected or not. Utilizing the
+majority rule, if the same vulnerability is found in the ﬁxed
+code, AutoMESC considers this commit as noise and does not
+include it in the dataset as a vulnerability-ﬁx pair.
+IV . A
+UTO MESC D A TASET
+This section describes the collected data from each data
+source. Furthermore, we explore the constructed dataset. Au-
+toMESC primarily collects data from the JSON vulnerability
+ﬁles from both NVD and projects on GitHub. Figure 2 depicts
+the overall data schema of our dataset, including the meta-data
+collected from NVD and GitHub.
+A. Data Collected from CVE Records
+Each vulnerability has a CVE
+ID. It also has a pub-
+lished date, description, user privilege, user interaction and
+last modiﬁed date. In addition, it has a severity ranking based
+on the Common Vulnerability Scoring System (CVSS) [33].
+The NVD database provides two versions of the CVSS,
+CVSSv2 and CVSSv3. We store CVSSv3, as it is possible
+413
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:33:10 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 5 ---
+
+TABLE I: Sample of supported vulnerabilities and the different labels used by each supporting tool
+Vulnerability/ Tools Osiris [26] Slither [27] Smart Check [28] Solhint [29] Honeybadger [30] Mythril [31] Maian [32]
+Suicidal Contract - Suicidal - Avoid-suicide - Suicide Suicidal contract
+Integer Overﬂow Arithmetic Bugs - Unchecked math - - Integer -
+Frozen Ether - Locked-ether Locked money - - - Greedy contracts
+Honeypot - - - - Honeypot - -
+to differentiate between different types of vulnerabilities more
+accurately than CVSSv2. Figure 2 shows related data and
+meta-data attributes that are extracted from the CVE’s JSON
+for each vulnerability in our dataset under the classCVE. Each
+vulnerability is linked with other classes in the dataset via a
+unique hash. It is directly linked with the commit class, as
+each CVE vulnerability has relevant source code repositories
+on GitHub and relevant commits that contain vulnerability
+source code and the corresponding ﬁxes. In addition to labeling
+the vulnerabilities based on their CVSS, AutoMESC also
+classiﬁes each vulnerability in the collected CVE according
+to CWE weakness types. Therefore, AutoMESC collects the
+details of each CWE type associated with each collected CVE
+record. The collected meta-data of each CWE includes its
+name, description, and URL. Finally, each vulnerability in the
+CVE is associated with reference links to OSS repositories
+with commits that have the vulnerability and corresponding
+ﬁxes. AutoMESC visits these links and provisionally clones
+the repositories to collect the related commits, vulnerability
+and corresponding ﬁxes, and stores them all in the database
+based on the unique hash of the commit listed in the CVE
+record.
+B. Data Collected from GitHub Repositories
+Each repository on GitHub with vulnerabilities in Solid-
+ity or Vyper has a unique ID (i.e., repo ID). AutoMESC
+extracts the name, description, homepage, date of creations
+(i.e., date created), owner, the date of the last push (i.e,
+date last push) and other meta-data for each relevant OSS
+repository. Such meta-data can be used to focus on speciﬁc
+characteristics of relevant OSS repositories, such as the total
+number of vulnerabilities and corresponding ﬁxes since the
+creation date of the repository. In order to avoid confusing
+Solidity repositories and Vyper repositories, AutoMESC also
+extracts the repository language. Finally, if the repository is
+associated with a CVE record then theCVE ID will contain
+the corresponding CVE identiﬁer, otherwise it has a null value.
+C. Commit Meta-data
+AutoMESC collects commits from the collected OSS repos-
+itories for both Solidity and Vyper. Each commit has a
+unique hash and one commit is associated with a reposi-
+tory (repo id) and may be associated with a CVE record.
+For each commit, AutoMESC extracts the author, au-
+thor date, author timezone, committer, committerdate, com-
+mitter timezone, and Delta Maintainability Model metrics
+(dmm unit size) for code changes [34] meta-data. AutoMESC
+also extracts the message ( msg) for further details of the
+commit and the ﬁx action (i.e., adding or deleting lines of
+the vulnerability code).
+D. Extracting Multiple Levels of Vulnerability-Fix Pairs
+AutoMESC extracts vulnerability-ﬁx pairs at two differ-
+ent levels of granularity - one based on ﬁles and one on
+lines. AutoMESC associates each commit with one or more
+ﬁle changes, and each ﬁle change contains code diffs and the
+code of the ﬁle before (i.e.,code before) and after the change
+(code after). Code diffs are presented in the same format
+delivered by Git.
+E. Classiﬁcation and Labeling of Extracted Vulnerabilities
+AutoMESC classiﬁes and labels vulnerable code using
+various classiﬁcations to assist with ML feature extraction
+models and other ML models. First, as mentioned earlier, it
+extracts the relevant CWE type from the corresponding CVE
+record and annotates the vulnerability accordingly with the
+extracted CWE type. Then it extracts the description of each
+CWE from MITRE’s13 list of CWEs. Due to NVD’s lack
+of distinction between CWE categories and CWE individual
+types, AutoMESC marks the ﬁeldis categorywith true. Fur-
+thermore, AutoMESC classiﬁes the extracted vulnerabilities
+based on the CVSS, as discussed before. Finally, AutoMESC
+analyzes the contract code using 7 well-known tools, then
+classiﬁes the ﬁle’s vulnerability based on the results.
+F . Dataset Exploration
+Table II provides a statistical overview of the ﬁrst release
+of the AutoMESC dataset. The total number of ﬁles in which
+there was a code change (i.e., a vulnerability or a ﬁx) is 6.7K.
+A total of 10K contracts had vulnerability-ﬁx changes.
+TABLE II: Statistics overview of the AutoMESC dataset
+# GitHub Repo. # Commits # Files # Contracts
+4.4K 2.3K 6.7K 10K
+# Methods # Lines CVEs # of Vulnerabilities
+6.8K 5.241K 0 97111
+We also found out that CVEs have yet to be recorded for
+either Solidity or Vyper. According to this ﬁnding, it appears
+that the reported vulnerabilities on Ethereum smart contracts
+in the CVE records and NVD database exist in ﬁles other than
+(.vy) or (.sol) ﬁles. After manually analyzing the CVE records
+for Ethereum smart contracts, we found that most of the
+13https://cwe.mitre.org/data/index.html
+414
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:33:10 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 6 ---
+
+TABLE III: Top 5 labeled smart contract vulnerability types
+using AutoMESC
+Vulnerability Type Total
+Implicit visibility level 12536
+Hardcoded address 11633
+Upgrade code to Solidity 8431
+Compiler version not ﬁxed 7409
+Comparison with block.timestamp 5116
+recorded vulnerabilities are interface-related. If future CVEs
+are recorded in Solidity or Vyper, AutoMESC will collect and
+store them in the database along with the related CWEs.
+There are around 97K vulnerabilities in the ﬁrst release
+of AutoMESC data. Among the most frequent vulnerabilities
+in AutoMESC data are hard-coded addresses, and implicit
+visibility levels, with more than 10K occurrences each. Ta-
+ble III shows the most frequently occurring labeled smart
+contract vulnerabilities in AutoMESC data. Finally, Table IV
+shows that most of the vulnerabilities in AutoMESC have low
+severity levels, with 5.2% of the vulnerabilities having high
+severity.
+TABLE IV: Severity levels distribution in AutoMESC data
+Severity 1: (Low) 2: (Medium) 3: (High)
+Percentage 85.3% 9.4% 5.2%
+V. E V ALUA TION
+In this section, we evaluate the quality of the dataset and
+compare it against the related datasets discussed in Section II.
+To evaluate the dataset, we adopt the data quality taxonomy
+introduced by Bosu and Macdonell [35], which rates data qual-
+ity issues according to three dimensions: accuracy, relevance,
+and provenance. Accuracy refers to the correctness of the data
+and is measured based on the following metrics.
+• Incompleteness: missing data (md) (assigned as null,
+missing, or empty value). Incompleteness is measured by
+the percentage of missing labeled data in the dataset.
+• Redundancy: duplicate data (dd) that are exactly the
+same. This is calculated by the percentage of the du-
+plicated data.
+• Inconsistency: contradicting or non-matching data (cd).
+We measure Inconsistency by the percentage of contra-
+dicting data.
+The relevance class assesses the suitability of the data based
+on the following factors.
+• Heterogeneity: diversity of the data source.
+• Amount of data: the size of the dataset, including the
+number of attributes.
+• Timeliness: the age of the dataset, and how regularly it
+is updated.
+Provenance refers to the origin of the dataset. It is evaluated
+based on two metrics.
+• Accessibility: data available to the public.
+• Trustworthiness: the collection of data is documented and
+can be replicated.
+Table V summarizes the general characteristics of the
+datasets and the quality evaluation results.
+A. Accuracy
+For this class, we consider the datasets with an acceptable
+format such as CSV , JSON, etc. The datasets [7], [13], [14] are
+not evaluated for this class, as they are folder-based datasets,
+where the smart contracts are grouped in folders based on
+their vulnerabilities. These type of datasets cannot be used
+in data-driven approaches as the majority of them has only
+two attributes. Hence, in this class, we will only consider the
+Gigahorse benchmarks14 and the Sujeet Y ashavant et al. [12]
+dataset.
+In terms of incompleteness, the Gigahorse benchmarks
+showed 0.92% missing data, while our dataset and Sujeet
+Y ashavant et al. did not have any missing data. No redun-
+dancy was found in any of the datasets, even in the folder-
+based datasets. In all datasets, there was no evidence of any
+inconsistency issues. However, it was challenging to determine
+inconsistency in the datasets, as most of the datasets used
+different tools to detect vulnerabilities, and some of these tools
+might not have the same conclusion.
+B. Relevance
+In terms of heterogeneity, we have analyzed the source of
+data, the number of tools used to label the data, supported
+vulnerability types, supported languages, and if CWE classiﬁ-
+cation is supported. All datasets are heterogeneous, where (i)
+the data were collected from at least two data sources, or (ii)
+they support multiple vulnerabilities. However, all the existing
+datasets only support the Solidity programming language, and
+not all of them support CWE classiﬁcation.
+The amount of data is determined based on the size of the
+dataset, the size of labeled data, and the number of attributes
+for each dataset. Some of these datasets are in the format of
+folders, where the attributes are the vulnerability type and the
+code ﬁle.
+In terms of timeliness, the existing datasets are not updated
+after the data are made public. In our case, AutoMESC is
+designed so that the dataset can be updated every two hours.
+C. Provenance
+All the analyzed datasets are available publicly, and the
+collection of data is documented in detail as research papers
+or in GitHub instructions.
+D. Evaluation Summary
+Based on the above comparison, the AutoMESC dataset pro-
+vides heterogeneous data with a variety of attributes that can be
+adapted for different data-driven research projects in the area
+of smart contract vulnerabilities. The dataset overcomes the
+current limitations in dataset timeliness where it updates the
+14https://github.com/nevillegrech/gigahorse-benchmarks
+415
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:33:10 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 7 ---
+
+TABLE V: Characteristics of the datasets and data quality evaluation results
+Benchmark [12] [13] [14] [7] Gigahorse benchmarks Our dataset
+General Charateristics Purpose Construct
+unbiased dataset
+Evaluate
+SC tools
+Construct
+unbiased dataset Evaluate SC tools Construct
+unbiased dataset
+Construct
+unbiased dataset
+Vulnerability Fixes No No No No No Y es
+Amount of data
+Size 6.7K 143 46K 266 109 6.7K
+Size of
+labeled data 6.7K 143 564 266 109 6.7K
+# of Attributes 6 2 2 2 7 84
+Heterogeneity
+Source of data Etherscan Etherscan
+Etherscan, SolidiFI,
+CVE, SWC
+and TCl
+Literature-papers,
+Existing datasets Etherscan Github
+and CVE
+Supported vulnerability types 8 10 42 49 9 36
+Supported Languages Solidity Solidity Solidity Solidity Solidity Solidity
+and Vyper
+# of used tools 5 11 9 Manual 11 7
+CWE classiﬁcation No No Y es No No Y es
+Accuracy
+Incompleteness No No
+evidence
+No
+evidence
+No
+evidence 0.92% No
+Redundancy No No
+evidence
+No
+evidence
+No
+evidence No No
+Inconsistency No
+evidence
+No
+evidence
+No
+evidence
+No
+evidence
+No
+evidence
+No
+evidence
+Timeliness No
+Updates
+No
+updates
+No
+updates
+No
+updates
+No
+updates
+Updates every
+2 hour
+Accessibility Y es Y es Y es Y es Y es Y es
+Trustworthiness Y es Y es Y es Y es Y es Y es
+dataset every two hours based on newly disclosed vulnerabili-
+ties. This improves the quality of the AutoMESC dataset since
+smart contracts evolve rapidly, where new vulnerabilities are
+discovered and several vulnerability types become deprecated
+over time.
+VI. T HREA TS TOVALIDITY
+A. Internal V alidity
+A possible internal validity threat may result from an im-
+plementation bug in the codebase due to the complexity of the
+AutoMESC framework. We thoroughly tested the framework
+to address this concern. Moreover, we made the framework and
+the dataset publicly available so researchers and developers can
+verify the framework.
+Each tool selected for vulnerability detection is neither
+sound nor complete. In some cases, a tool may generate a
+high number of false positives or false negatives. To mitigate
+this, we assessed whether a vulnerability exists or not based
+on the majority approach. However, such an approach could
+fail if the majority of the tools result in false positives
+or false negatives. These issues can be addressed either by
+integrating more tools or by manually verifying vulnerabilities
+through crowdsourcing or other methods. Nevertheless, these
+approaches require considerable time and resources, and we
+can apply them incrementally.
+B. External V alidity
+A threat to external validity is the generalizability of
+AutoMESC. We built our dataset using publicly disclosed
+vulnerabilities and their ﬁxes. These pairs may not reﬂect
+all vulnerabilities and ﬁxes in smart contracts, particularly
+those not reported. To reduce this threat, we also collected
+vulnerability information from CVE and checked if these
+vulnerabilities are linked with Github repositories. If there
+is no match between collected vulnerabilities from CVE and
+Github repositories, we include these vulnerabilities in our
+dataset.
+VII. C ONCLUSION
+Several traditional and data-driven methods were proposed
+in literature for improving the security of smart contracts,
+detecting their vulnerabilities, and perhaps ﬁxing them. Never-
+theless, data-driven research on smart contracts vulnerabilities
+and ﬁxes is still in its infancy, and a dataset with smart contract
+vulnerabilities and corresponding ﬁxes is missing to support
+such research. This paper proposes a method of automatically
+mining and classifying smart contract vulnerabilities and their
+ﬁxes under a fully automated framework called AutoMESC.
+AutoMESC constructs a dataset of vulnerabilities and ﬁxes
+for smart contracts written in the most popular smart contract
+languages (Solidity and Vyper) mined from OSS projects
+hosted on GitHub and CVE records. The constructed dataset
+is enriched with meta-data that can support machine learning
+models for feature extraction. The initial dataset consists of
+approximately 6.7k smart contract vulnerability-ﬁx code pairs
+with various levels of granularity and meta-data. In addition
+to opening up new opportunities for researchers in smart
+contract and empirical software engineering research, our
+416
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:33:10 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 8 ---
+
+framework can also be employed to identify smart contract
+vulnerabilities, automate their repair and many more. In the
+future, we intend to empirically investigate the relationship
+between smart contract vulnerabilities and their ﬁxes, and
+the patterns they show at different abstraction levels. Addi-
+tionally, we plan to involve quantitative evaluation metrics to
+validate AutoMESC’s effectiveness in mining and classifying
+vulnerabilities. Finally, we plan to explore the adaptation of
+AutoMESC method for a just-in-time vulnerability detection
+approach in smart contracts [36].
+ACKNOWLEDGMENT
+This work was supported by the Icelandic Research Fund
+(Rann´ıs) grant number 207156-051.
+REFERENCES
+[1] M. Kolvart, M. Poola, and A. Rull, “Smart contracts,” inThe Future of
+Law and etechnologies, pp. 133–147, Springer, 2016.
+[2] N. Szabo, “Smart contracts: building blocks for digital markets,”EX-
+TROPY: The Journal of Transhumanist Thought,(16), vol. 18, no. 2,
+p. 28, 1996.
+[3] V . Buterin et al., “A next-generation smart contract and decentralized
+application platform,”white paper, vol. 3, no. 37, 2014.
+[4] Z. Zheng, S. Xie, H.-N. Dai, W. Chen, X. Chen, J. Weng, and M. Imran,
+“An overview on smart contracts: Challenges, advances and platforms,”
+Future Generation Computer Systems, vol. 105, pp. 475–491, 2020.
+[5] L. Marchesi, M. Marchesi, G. Destefanis, G. Barabino, and D. Tigano,
+“Design patterns for gas optimization in ethereum,” in 2020 IEEE
+International Workshop on Blockchain Oriented Software Engineering
+(IWBOSE), pp. 9–15, IEEE, 2020.
+[6] A. V acca, A. Di Sorbo, C. A. Visaggio, and G. Canfora, “A systematic
+literature review of blockchain and smart contract development: Tech-
+niques, tools, and open challenges,”Journal of Systems and Software,
+vol. 174, p. 110891, 2021.
+[7] P . Zhang, F. Xiao, and X. Luo, “A framework and dataset for bugs
+in ethereum smart contracts,” in2020 IEEE International Conference
+on Software Maintenance and Evolution (ICSME), pp. 139–150, IEEE,
+2020.
+[8] M. I. Mehar, C. L. Shier, A. Giambattista, E. Gong, G. Fletcher,
+R. Sanayhie, H. M. Kim, and M. Laskowski, “Understanding a revo-
+lutionary and ﬂawed grand experiment in blockchain: the dao attack,”
+Journal of Cases on Information Technology (JCIT), vol. 21, no. 1,
+pp. 19–32, 2019.
+[9] H. Rameder, Systematic review of ethereum smart contract security
+vulnerabilities, analysis methods and tools. PhD thesis, Wien, 2021.
+[10] G. Bhandari, A. Naseer, and L. Moonen, “Cveﬁxes: automated collec-
+tion of vulnerabilities and their ﬁxes from open-source software,” in
+Proceedings of the 17th International Conference on Predictive Models
+and Data Analytics in Software Engineering, pp. 30–39, 2021.
+[11] M.-j. Choi, S. Jeong, H. Oh, and J. Choo, “End-to-end prediction of
+buffer overruns from raw source code via neural memory networks,”
+arXiv preprint arXiv:1703.02458, 2017.
+[12] C. Sujeet Y ashavant, S. Kumar, and A. Karkare, “Scrawld: A dataset of
+real world ethereum smart contracts labelled with vulnerabilities,”arXiv
+e-prints, pp. arXiv–2202, 2022.
+[13] T. Durieux, J. F. Ferreira, R. Abreu, and P . Cruz, “Empirical review of
+automated analysis tools on 47,587 ethereum smart contracts,” inPro-
+ceedings of the ACM/IEEE 42nd International conference on software
+engineering, pp. 530–541, 2020.
+[14] M. Ren, Z. Yin, F. Ma, Z. Xu, Y . Jiang, C. Sun, H. Li, and Y . Cai,
+“Empirical evaluation of smart contract testing: what is the best choice?,”
+in Proceedings of the 30th ACM SIGSOFT International Symposium on
+Software Testing and Analysis, pp. 566–579, 2021.
+[15] M. Marina, “Smartembed code clone analysis of 200 000 smart con-
+tracts.”
+[16] J. F. Ferreira, P . Cruz, T. Durieux, and R. Abreu, “Smartbugs: A
+framework to analyze solidity smart contracts,” in Proceedings of
+the 35th IEEE/ACM International Conference on Automated Software
+Engineering, pp. 1349–1352, 2020.
+[17] R. Russell, L. Kim, L. Hamilton, T. Lazovich, J. Harer, O. Ozdemir,
+P . Ellingwood, and M. McConley, “Automated vulnerability detection
+in source code using deep representation learning,” in 2018 17th
+IEEE international conference on machine learning and applications
+(ICMLA), pp. 757–762, IEEE, 2018.
+[18] R. Coulter, Q.-L. Han, L. Pan, J. Zhang, and Y . Xiang, “Code analysis for
+intelligent cyber systems: A data-driven approach,”Information sciences,
+vol. 524, pp. 46–58, 2020.
+[19] G. Lin, S. Wen, Q.-L. Han, J. Zhang, and Y . Xiang, “Software vulner-
+ability detection using deep neural networks: a survey,”Proceedings of
+the IEEE, vol. 108, no. 10, pp. 1825–1848, 2020.
+[20] D. Zou, S. Wang, S. Xu, Z. Li, and H. Jin, “Vuldeepecker: A deep
+learning-based system for multiclass vulnerability detection,”IEEE
+Transactions on Dependable and Secure Computing, vol. 18, no. 5,
+pp. 2224–2236, 2019.
+[21] P . Morrison, K. Herzig, B. Murphy, and L. Williams, “Challenges with
+applying vulnerability prediction models,” inProceedings of the 2015
+Symposium and Bootcamp on the Science of Security, pp. 1–9, 2015.
+[22] Vyperhub-io, “Vyper smart contracts.”
+[23] A. Bosu, J. C. Carver, M. Haﬁz, P . Hilley, and D. Janni, “Identifying
+the characteristics of vulnerable code changes: An empirical study,” in
+Proceedings of the 22nd ACM SIGSOFT international symposium on
+foundations of software engineering, pp. 257–268, 2014.
+[24] N. Atzei, M. Bartoletti, and T. Cimoli, “A survey of attacks on ethereum
+smart contracts (sok),” in International conference on principles of
+security and trust, pp. 164–186, Springer, 2017.
+[25] M. Soud, G. Liebel, and M. Hamdaqa, “A ﬂy in the ointment: An
+empirical study on the characteristics of ethereum smart contracts code
+weaknesses and vulnerabilities,”arXiv preprint arXiv:2203.14850, 2022.
+[26] C. F. Torres, J. Sch ¨utte, et al., “Osiris: Hunting for integer bugs in
+ethereum smart contracts,” inProceedings of the 34th Annual Computer
+Security Applications Conference, pp. 664–676, ACM, 2018.
+[27] J. Feist, G. Grieco, and A. Groce, “Slither: a static analysis framework
+for smart contracts,” in2019 IEEE/ACM 2nd International Workshop on
+Emerging Trends in Software Engineering for Blockchain (WETSEB),
+pp. 8–15, IEEE, 2019.
+[28] S. Tikhomirov, E. V oskresenskaya, I. Ivanitskiy, R. Takhaviev,
+E. Marchenko, and Y . Alexandrov, “Smartcheck: Static analysis of
+ethereum smart contracts,” in2018 IEEE/ACM 1st International Work-
+shop on Emerging Trends in Software Engineering for Blockchain
+(WETSEB), pp. 9–16, IEEE, 2018.
+[29] Protoﬁre, “Solhint.” https://github.com/protoﬁre/solhint.
+[30] C. F. Torres, M. Steichen, et al., “The art of the scam: Demystifying
+honeypots in ethereum smart contracts,” in28th {USENIX} Security
+Symposium ({USENIX} Security 19), pp. 1591–1607, 2019.
+[31] B. Mueller, “Smashing ethereum smart contracts for fun and real proﬁt,”
+in 9th Annual HITB Security Conference (HITBSecConf), 2018.
+[32] I. Nikoli´c, A. Kolluri, I. Sergey, P . Saxena, and A. Hobor, “Finding the
+greedy, prodigal, and suicidal contracts at scale,” inProceedings of the
+34th annual computer security applications conference, pp. 653–663,
+2018.
+[33] P . Mell, K. Scarfone, S. Romanosky,et al., “A complete guide to the
+common vulnerability scoring system version 2.0,” in Published by
+FIRST-forum of incident response and security teams, vol. 1, p. 23,
+2007.
+[34] M. di Biase, A. Rastogi, M. Bruntink, and A. van Deursen, “The delta
+maintainability model: Measuring maintainability of ﬁne-grained code
+changes,” in 2019 IEEE/ACM International Conference on Technical
+Debt (TechDebt), pp. 113–122, IEEE, 2019.
+[35] M. F. Bosu and S. G. MacDonell, “A taxonomy of data quality
+challenges in empirical software engineering,” in2013 22nd Australian
+Software Engineering Conference, pp. 97–106, IEEE, 2013.
+[36] F. Lomio, E. Iannone, A. De Lucia, F. Palomba, and V . Lenarduzzi,
+“Just-in-time software vulnerability detection: Are we there yet?,”Jour-
+nal of Systems and Software, vol. 188, p. 111283, 2022.
+417
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:33:10 UTC from IEEE Xplore.  Restrictions apply. 

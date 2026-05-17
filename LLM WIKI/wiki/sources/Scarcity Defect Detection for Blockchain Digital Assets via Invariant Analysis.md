@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -56,3 +56,21 @@ Metodo specifico per rilevare difetti di scarsita negli asset digitali blockchai
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | invariant + fuzzing |
+| Dataset / corpus | Due dataset: real-world scarcity defects e ManuInject con 19 contratti tipici e 22 difetti iniettati. |
+| Metriche | Precision e recall; ConFuzzius-BI migliora ConFuzzius, con alta precisione ma recall limitata. |
+| Baseline / confronti | ConFuzzius. |
+| Vulnerabilita coperte | Otto scarcity defects in tre categorie; transfer invariant e swap invariant. |
+| Limiti / minacce alla validita | Recall dipende dalla capacita del fuzzing di triggerare il difetto; dominio ristretto a digital asset/scarcity. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

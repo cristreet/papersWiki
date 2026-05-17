@@ -4,6 +4,10 @@ Catalogo contenutistico del wiki. L'agente legge questo file all'inizio di ogni 
 
 ## Mappe
 
+- [[Tassonomia vulnerabilita smart contract]] - Classi di vulnerabilita ricorrenti nel corpus e relazione con SWC/DASP.
+- [[Metriche e baseline nei detector ML per smart contract]] - Normalizzazione delle metriche e dei baseline usati dai paper.
+- [[Dataset per smart contract vulnerability detection]] - Mappa dei dataset, fonti di label e rischi di replicabilita nel corpus.
+- [[Matrice comparativa dei paper smart contract security]] - Seconda passata comparativa sui 20 paper: contributo, dataset, metriche, baseline, vulnerabilita e limiti.
 - [[Home]] - Porta d'ingresso al vault.
 - [[Smart Contract Security Papers]] - Mappa del corpus iniziale di 20 paper su sicurezza, detection, verifica, fuzzing, repair e dataset per smart contract.
 

@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -60,3 +60,21 @@ Paper applicativo che usa modelli deep learning per classificare vulnerabilita c
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | DL classifier |
+| Dataset / corpus | Dataset generati da source code/AST; programmi e dataset dichiarati disponibili su GitHub. |
+| Metriche | Accuracy per classificazione binaria, multiclass e multilabel. |
+| Baseline / confronti | Confronto narrativo con Mythril, Oyente e Securify. |
+| Vulnerabilita coperte | Reentrancy, tx.origin, Denial of Service. |
+| Limiti / minacce alla validita | Il paper stesso indica dataset piccolo e stesso dataset usato per training/testing nella fase corrente; rischio alto di sovrastima. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

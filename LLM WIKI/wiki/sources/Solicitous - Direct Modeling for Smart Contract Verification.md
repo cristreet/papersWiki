@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -57,3 +57,21 @@ Approccio di verifica formale per Solidity basato su direct modeling e vincoli H
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | formal verification |
+| Dataset / corpus | 22,446 contratti real-world Ethereum con assert, 33,197 proprieta; contratti deployati in un periodo di 27 mesi. |
+| Metriche | Numero di contratti safe/unsafe/inconclusive/timeout; runtime con timeout a 60s. |
+| Baseline / confronti | Solc-Verify, VeriSol, Mythril. |
+| Vulnerabilita coperte | Assertion failures, overflow, unexpected inputs, transfer assertions e branching inatteso. |
+| Limiti / minacce alla validita | Molti casi restano inconclusive/timeout; il confronto dipende dal supporto delle versioni Solidity e dal focus sugli assert. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

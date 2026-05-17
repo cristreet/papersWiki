@@ -1,7 +1,7 @@
 ---
 type: map
 created: 2026-05-15
-updated: 2026-05-15
+updated: 2026-05-17
 status: seed
 tags:
   - smart-contract-security
@@ -60,3 +60,12 @@ Il corpus iniziale contiene 20 paper su sicurezza degli smart contract. La maggi
 2. Creare una matrice comparativa ML/DL vs formal verification vs fuzzing vs repair.
 3. Separare paper survey da paper metodo, per evitare di pesare allo stesso modo evidenza primaria e secondaria.
 4. Verificare disponibilita di codice e dataset per i paper piu promettenti.
+
+
+## Seconda passata
+
+- Aggiunta [[Matrice comparativa dei paper smart contract security]].
+- Aggiunta [[Dataset per smart contract vulnerability detection]].
+- Aggiunta [[Metriche e baseline nei detector ML per smart contract]].
+- Aggiunta [[Tassonomia vulnerabilita smart contract]].
+- Aggiornate le 20 schede paper con dataset/corpus, metriche, baseline, vulnerabilita e limiti.

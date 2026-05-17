@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -59,3 +59,21 @@ Framework di riparazione on-chain che protegge contratti gia deployati generando
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | repair |
+| Dataset / corpus | Quattro famiglie di dataset, inclusi SmartBugs, EVMPatch, ContractGuard e casi CVE/real-life. |
+| Metriche | Patching ratio, recall, false alarms, deployment/runtime overhead, gas, code size, time/storage overhead. |
+| Baseline / confronti | ContractGuard ed EVMPatch. |
+| Vulnerabilita coperte | Reentrancy, arithmetic bugs, unchecked low-level calls. |
+| Limiti / minacce alla validita | Non ripara tutti i contratti; limiti su cross-function reentrancy, binding patch/contratto e casi dove l'attacco non e riproducibile. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

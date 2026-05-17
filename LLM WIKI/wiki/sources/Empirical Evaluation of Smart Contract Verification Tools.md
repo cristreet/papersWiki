@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -56,3 +56,21 @@ Valutazione empirica dell efficacia di tool di verifica smart contract, motivata
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | tool evaluation |
+| Dataset / corpus | Dataset di contratti da fonti multiple con difetti noti; usa gruppi di contratti e difetti/fault injection. |
+| Metriche | Recall, precision, F-measure, falsi positivi e falsi negativi. |
+| Baseline / confronti | Mythril, Securify2, Slither. |
+| Vulnerabilita coperte | Difetti DASP/SWC e classi di vulnerabilita/fault nei contratti valutati. |
+| Limiti / minacce alla validita | Mostra trade-off forte: recall piu alta puo generare molti alert/falsi positivi; risultati legati al dataset scelto. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

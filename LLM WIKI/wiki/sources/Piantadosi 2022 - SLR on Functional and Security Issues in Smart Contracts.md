@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -62,3 +62,21 @@ Systematic literature review sugli approcci per rilevare bug funzionali e vulner
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | SLR |
+| Dataset / corpus | 1,800 articoli iniziali, 68 studi primari selezionati; analisi di dataset/tool pubblici e baseline usate. |
+| Metriche | Reproducibility, disponibilita dataset/tool, copertura vulnerabilita, tecnologie, linguaggi e baseline. |
+| Baseline / confronti | Mappa baseline frequenti: Oyente, Securify, Mythril, ZEUS, Remix, SmartCheck, MAIAN, ContractFuzzer, Slither, ReGuard, KEVM. |
+| Vulnerabilita coperte | Appendice SWC-100..SWC-136 e vulnerabilita non allineate al catalogo SWC. |
+| Limiti / minacce alla validita | SLR soggetta a minacce di search/selection/labeling; osserva che solo circa meta dei paper usa dataset pubblici. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

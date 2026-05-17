@@ -1,0 +1,1039 @@
+
+
+--- PAGE 1 ---
+
+ResearchArticle
+A Novel Machine Learning-Based Analysis Model for Smart
+Contract Vulnerability
+Yingjie Xu
+ , Gengran Hu
+ , Lin You
+ , and Chengtang Cao
+SchoolofCyberspace,HangzhouDianziUniversity,Hangzhou,China
+Correspondence should be addressed to Gengran Hu; gengran.hu@gmail.com and Lin You; mryoulin@gmail.com
+Received 29 April 2021; Revised 24 June 2021; Accepted 22 July 2021; Published 15 August 2021
+Academic Editor:
+Abdelouahid Derhab
+Copyright© 2021 Yingjie Xu et al. *is is an open access article distributed under the Creative Commons Attribution License,
+which permits unrestricted use, distribution, and reproduction in any medium, provided the original work is properly cited.
+In recent years, a lot of vulnerabilities of smart contracts have been found. Hackers used these vulnerabilities to attack the
+corresponding contracts developed in the blockchain system such as Ethereum, and it has caused lots of economic losses.
+*erefore, itisveryimportanttoﬁndoutthepotentialproblemsofthesmartcontractsanddevelopmoresecuresmartcontracts.
+As blockchain security events have raised more important issues, more and more smart contract security analysis methods have
+been developed.Mostof thesemethodsarebasedontraditionalstaticanalysis ordynamicanalysis methods.*ereareonly afew
+methods that use emerging technologies, such as machine learning. Some models that use machine learning to detect smart
+contract vulnerabilities cost much time in extracting features manually. In this paper, we introduce a novel machine learning-
+basedanalysismodelbyintroducingthesharedchildnodesforsmartcontractvulnerabilities.WebuildtheAbstract-Syntax-Tree
+(AST) for smart contracts with some vulnerabilities from two data sets including SmartBugs and SolidiFI-benchmark. *en, we
+build the Abstract-Syntax-Tree(AST) of the labeled smart contract for data sets named Smartbugs-wilds. Next, we get the shared
+child nodes from both of the ASTs to obtain the structural similarity, and then, we construct a feature vector composed of the
+valuesthatmeasurestructuralsimilarityautomaticallytobuildourmachinelearningmodel.Finally,wegetaKNNmodelthatcan
+predict eight types of vulnerabilities including Re-entrancy, Arithmetic, Access Control, Denial of Service, Unchecked Low Level
+Calls,BadRandomness,FrontRunning,andDenialofService.*eaccuracy,recall,andprecisionofourKNNmodelareallhigher
+than 90%. In addition, compared with some other analysis tools including Oyente and SmartCheck, our model has higher
+accuracy. In addition, we spent less time for training .
+1.Introduction
+In recent years, blockchain technology has attracted more
+and more attention. Blockchain technology represents a
+fully distributed public ledger and a peer-to-peer platform
+that makes use of cryptography to securely host applica-
+tions, transfer digital currencies, messages, and store data
+[1]. Bitcoin, proposed by Nakamoto in 2008 [2], is the
+representativeblockchainapplicationintheearlystage[3].
+*e stage is often called Blockchain 1.0. Ethereum, which
+represents the blockchain application of the next stage, is
+what we call blockchain 2.0. Compared with Bitcoin,
+Ethereum proposed a novel technology named smart
+contract. A smart contract is the core of Ethereum, which
+enablesdeveloperstoprogramtheirownapplicationsinan
+immune and low-cost manner on the basis of blockchain
+structure [4]. *ey are automatically enforced by the
+consensus mechanism of the blockchain without relying
+on a trusted authority [4]. Once the smart contract was
+developedonEthereum,itcouldnotbechanged.Everyone
+can get the source code of smart contracts developed in
+Ethereum. Because of its’ openness, the smart contract has
+become the target of many attackers. Since the ﬁrst
+Ethereum block was excavated in 2015, a large number of
+security incidents have occurred. *e most famous attack
+event was the DAO attack [5] in June 2016, which stole
+nearly 3.5 million ethers from Ethereum. As shown in
+Table 1, there are so many vulnerabilities of smart con-
+tracts forEthereum.So before smart contractsare released
+in the blockchain system, it is very important to ﬁnd
+Hindawi
+Security and Communication Networks
+Volume 2021, Article ID 5798033, 12 pages
+https://doi.org/10.1155/2021/5798033
+
+
+
+--- PAGE 2 ---
+
+vulnerabilities existing in smart contracts in advance for
+the security of the blockchain system.
+For protecting and checking the security of the smart
+contract, some code analysis methods were proposed. *ese
+methods can mainly be divided into two categories: static
+analysis methods and dynamic analysis methods. Common
+dynamic analysis methods include dynamic fuzzing, taint
+tracking, and so on. Traditional static analysis methods
+include data ﬂow analysis, static symbolic execution, etc.
+Fuzzing is a technique for automatically and quickly gen-
+erating test inputs and running them against a target pro-
+gram to uncover security vulnerabilities [6]. Symbolic
+execution is a natural extension of normal execution, pro-
+viding the normal computations as a special case [7]. Dy-
+namic analysis methods need to execute smart contracts in
+the real blockchain system. *e method requires expert
+knowledge of smart contracts, such as the syntax and se-
+mantics of smart contracts. *e process of dynamic analysis
+is very complex because it needs to interact with the real-
+time blockchain environment. Static analysis methods do
+not need to run the smart contracts in the real blockchain
+system. *ese methods just need source code or bytecode of
+the smart contract. *e static analysis uses a compliance
+pattern to check the vulnerability of a contract [8]. In order
+to analyze smart contracts more accurately, static analysis
+methods often need to provide a lot of matching rules for
+their pattern. *erefore, both dynamic analysis and static
+analysis are time-consuming.
+In this paper, we propose a model that uses machine
+learning to analyze the smart contract. Because we get AST
+(abstract-syntax-tree) from solidity source code, we do not
+need to execute the smart contract in the real Ethereum
+system,whichissimilartothestaticanalysismethod.Butwe
+do not make a lot of rules or patterns to check the source
+code. *is method extracts some features from the AST of
+the smart contract. We will introduce these features and the
+process of extracting them in Section 3. *en, we use these
+features to build our machine learning model by applying
+some machine learning classiﬁcation algorithms such as
+KNN [9] and so on. Once we have built our model, we can
+use it to predict whether the smart contract has the vul-
+nerability.*eprocessofpredictingisquickerthanthestatic
+analysis method and dynamic analysis method. Some tools
+suchas SoliAudit[10]extractfeaturesfromopcodesdirectly
+and then combine machine learning with code analysis to
+detect smart contract’s vulnerabilities. *ere are still some
+models that draw features from the ASTand CFG (control-
+ﬂow-graph) and use machine learning for smart contract
+security analysis [11]. When using these methods, some
+appropriatefeatureattributesneedtobechosenmanuallyby
+observing the statistical rules of data they collect. We pro-
+pose diﬀerent ways to extract features using shared child
+nodes. We ﬁrstly collect some smart contracts with vul-
+nerabilities. *en, we collect a lot of smart contracts with
+Etherscan,fromwhichwecangetthesoliditysourcecodein
+the real Ethereum. Finally, we compare the structural
+similarity [12] between ASTs of the smart contract with
+vulnerability and that of smart contract to test in Etherscan
+todeterminewhethertherearevulnerabilitiesinthesesmart
+contracts we want to analyze. So we do not need to choose
+some features manually. Our method predicted many smart
+contracts’ vulnerabilities with overall accuracy, recall, and
+precision of 90%, which is much higher than that of some
+common smart contract analysis tools such as Oyente and
+SmartCheck.
+*e remainder of this paper is organized as follows.
+Section 2 introduces the overview of smart contract security.
+We describe the methodology and implementation of our
+method in Section 3. Subsequently, in Section 4, we present
+the result of our experiment and evaluate the accuracy,
+precision,andrecallofthemethod.*en,welistthecommon
+analysis models and compare them with our novel model in
+Section 5. Finally, we conclude the paper in Section 6.
+2. Background
+In this section, we introduce the background and overview
+of smart contract security. Firstly, we list some famous
+vulnerable Solidity codes and the causes of these vulnera-
+bilities. *en, we oﬀer some existing tools that can analyze
+the security of smart contracts.
+2.1. Vulnerabilities of Smart Contract.Firstly, we will in-
+troduce some famous vulnerabilities of the smart contract
+and the cause of them. Since now Solidity is the most
+common language used to write smart contract, we mainly
+present some smart contract written in Solidity. Many of
+these vulnerabilities are described in Table 1.
+2.1.1.Re-Entrancy.Re-entrancyistheprimaryculpritofthe
+DAOattack.Figure1givesanexample ofthesoliditysource
+code with Re-entrancy vulnerability. We call this contract
+A.*ecauseofre-entrancyisinLine11andLine12.Firstly,
+msg.sender.call.valueis a function by which a smart con-
+tract can send ETH to the callers’ address (msg.sender) that
+invokes the withdraw function. But this function is more
+vulnerable compared totransfer(another function that can
+send ETH from smart contract to the invoker). It does not
+limit the value of the gas that is generated in the process of
+the transaction. So we can take advantage of the fallback
+function to start our attack. Figure 2 shows the corre-
+sponding attack smart contract of the example in Figure 1,
+which we call B. *e fallback function lies in the 11th line of
+the code. Every time a smart contract gets ETH from other
+smart contracts, it will execute the fallback function.
+Table 1: DASP TOP 8.
+Num Vulnerability category Security event
+1 Re-entrancy THE DAO
+2 Arithmetic BeautyChain
+3 Access control ICON
+4 Denial of services GovernMental
+5 Bad randomness SmartBillions lottery
+6 Front running ERC-20
+7 Unchecked low level calls King of the ether
+8 Short address Unkown exchanges
+2 Security and CommunicationNetworks
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 3 ---
+
+*erefore, the attackers invokewithdraw function of Fig-
+ure 1 in their own fallback function. *en, B can use the
+fallback function to let A send ETH to B until A has no
+enough ETH.
+2.1.2. Arithmetic.As a common high-risk vulnerability,
+arithmetic referred to integer overﬂow and integer under-
+ﬂow,which causedtheBECattackwith ahugeloss[13].*e
+attack scenario of arithmetic is shown in Figure 3. Line 9 of
+this attack scenario requires that the Token of their caller
+must be greater than the value that he wants to transfer to
+others. Suppose that balances[msg.sender] �0 and
+value
+� 1, we can get that balances[msg.sender]<value. But in
+fact balances[msg.sender] −valuevalue� 1. We can bypass
+the rules of Line 9 in Figure 3 easily.
+2.1.3. Access Control.Access control [14] issues are wide-
+spread in all programs, not just smart contracts. While
+insecure visibility settings give attackers straightforward
+ways to access a contract’s private values or logic, access
+control bypasses are sometimes more subtle. *ese vul-
+nerabilities can occur when the smart contracts use the
+deprecated tx.origin to validate callers, handle large au-
+thorization logic with lengthy requirements, and make
+reckless use ofdelegatecallin proxy libraries or proxy
+contracts. In the following example shown in Figure 4, the
+owner represents the administrator. But theinitContract
+function is public, which means that everyone can invoke
+this function. In other words, everyone has the privileges of
+the administrator.
+2.1.4.DenialofService.Denial of Service is very dangerous
+in smart contracts. *is kind of attack can break the normal
+operation of smart contracts and even lead tothe collapse of
+smart contracts. Denial of Service will consume the service
+capacity of smart contracts. Finally, the attacked smart
+contracts cannot provide services to other users. In the
+followingexample of Figure 5[15],the attacker canset a too
+largevalueforthevariablelargestWinnertoendtheloop.In
+this case, this smart contract cannot accept other users’
+requests and serve them.
+2.1.5. Unchecked Low Level Calls.Some of the deeper
+features of Solidity are the low-level functions call(),
+callcode(), delegatecall(), and send(). *ey will not
+propagate (or bubble up) and will not lead to a total re-
+versionofthecurrentexecution.Instead,theywillreturna
+Boolean value set to be false, and the code will still run. If
+the return values of such low-level calls are not checked, it
+can lead to fail-opens and other unwanted outcomes. As
+Figure6shows,thissmartcontractusesamsg.sender.send
+function in Line 5. If users transfer ETH to another smart
+contract that cannot accept ETH, the function of with-
+drawal will fail. Butmsg.sender.sendfunction will con-
+tinuetorunandreturnafalseBooleanvalue.*isfunction
+will cause an incorrect value of etherLeft and aﬀect the
+function of withdrawing.
+Figure 2: Exploitation of the re-entrancy.
+Figure 3: Attack situation of integer overﬂow.
+Figure 1: Re-entrancy.
+Security and CommunicationNetworks 3
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 4 ---
+
+2.1.6. Bad Randomness.Real Randomness is hard to gen-
+erate in Ethereum. Some functions and variables that access
+apparently hard-to-predict values are generally more public
+than they seem because the sources of randomness are easy
+to predict. *e functionKeccak256 in Line 5 of the code
+example in Figure 7 [15] can generate a random value
+according to the variable seed. *ough the variable seed is
+private, it must have been set via a transaction at a certain
+time. So it is visible on the blockchain.
+2.1.7.FrontRunning.Users can specify higher fees to have their
+transactions mined more quickly. Since the Ethereum block is
+public, everyone can see the contents of others’ pending transac-
+tions. *is situation means that if a given user is revealing the
+solution to a puzzle or other valuable secret, a malicious user can
+steal the solution and copy their transaction with a higher fee to
+preempt the original solution.
+2.1.8. Short Addresses.*e principle of Short Addresses is
+that EVM will automatically add 0 to the encoding of pa-
+rameters with incomplete length. For example, there is a
+functioninFigure8thatneedstoaccepttwoparameters.One
+is an address and another is a uint type of number. Suppose
+that the value of parameter “to” is 0xab0 and the value of
+tokens is 1000, which means that this contract will transfer
+1000 ether to 0xab0. If we change this address into 0xab (we
+miss 0 at the end), EVM will ﬁll 0 at the end of the encoding
+oftheseparameters.Ifthenormalencodingisab0001000,the
+changedencodingwillbecomeab0010000.*echangeofthis
+address leads to an increase in the transfer amount, but the
+contract regards the transfer amount as a normal one.
+2.2.SecurityAnalysisToolsofSmartContract.Secondly, we
+will introduce some security analysis tools for smart con-
+tracts. *ese tools are diﬀerent in terms of principle and
+implementation method. Some code analyzers obtain the
+Abstract-Syntax-Tree (AST) or bytecode of smart contract
+source code and extract data ﬂow graph, CFG or XML parse
+tree from the abstract-syntax-tree. By performing these
+steps, these code analyzers are able to check all execution
+paths through CFG for potential bugs [16]. Others rely on
+theexecutionofthecontract,leveragingsymbolicexecution,
+taint tracking, and fuzzing to discover vulnerabilities.
+2.2.1.SmartCheck.SmartCheck [17] is a static analysis tool
+for Ethereum smart contracts implemented in Java. It runs
+lexical and syntactical analysis on Solidity source code. It
+uses ANTLR and Solidity grammar to generate an XML
+parse tree as an intermediate representation (IR). *is tool
+detects vulnerability patterns by using XPath queries on the
+IR. *us, it provides full coverage: the analyzed code is fully
+translated to the IR, and all of its elements can be reached
+withXPathmatching.ButSmartCheckhasitslimitations,as
+the detection of some bugs requires more dynamic analysis
+methods such as taint analysis or even manual audit, and
+SmartCheckdetectssmartcontract’svulnerabilitiesbasedon
+the XPath patterns. In other words, XPath patterns decide
+the accuracy and eﬀectiveness of SmartCheck. But, there are
+no perfect ways to get the most precise patterns. So this tool
+might miss some smart contracts with the vulnerability
+which has no corresponding XPath patterns. However,
+SmartCheck is quicker than some tools with dynamic
+analysis methods to ﬁnd the problems of smart contracts.
+Figure 6: Example of unchecked low level calls.
+Figure 7: Example of bad randomness.
+Figure 8: *e example of short addresses.
+Figure 4: Example of the access control.
+Figure 5: Example of the king of the ether.
+4 Security and CommunicationNetworks
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 5 ---
+
+2.2.2.Oyente.Oyente [18] is also a static security analysis
+tool. Oyente is one of the ﬁrst tools for the analysis and
+detectionofsecurityissuesinEthereumsmartcontracts.Itis
+developed by Melonport and its code is open-sourced.
+Oyente uses symbolic execution on EVM bytecode to
+identify vulnerabilities. Some of Oyente’s detection schemes
+are not perfect, and the vulnerabilities involved are not
+comprehensive enough. Compared to some other static
+analysis tools, Oyente needs to cost more time executing
+smart contracts in the virtual Ethereum environment.
+3. Methodology
+Inthissection,wewillintroducethestepsofourmethod.As
+Figure 9 shows, ﬁrst of all, we need to build abstract-syntax-
+tree (A) from the smart contracts that we want to analyze.
+*en,wecollecttheAST(B)ofsomemalicioussourcecodes
+(smart contracts with basic vulnerabilities). To extract the
+featurevector,weneedtogetthesharedchildnodesbetween
+A and B and transform these child nodes into vectors. Next,
+we use some analysis tools, including Slither [19] and
+Ethainter [20], to label these smart vectors. Finally, we use
+some machine learning classiﬁcation algorithms, such as
+K-Nearest Neighbor Classiﬁcation (KNN) and Stochastic
+Gradient Descent (SGD [21]), to train our model.
+3.1. Building ASTof Smart Contracts.AST is an abstract
+representation of the source code syntax structure. It ex-
+presses the grammatical structure of the programming
+language in a tree-like form, and each node in the tree
+represents a structure in the source code. Static code ana-
+lyzers favor AST as it provides rich details about the char-
+acteristics of source codes, such as the number of function
+deﬁnitions.*edescriptionofsmartcontract’sASTisshown
+in Figure 10. *e ASTs of smart contracts can be parsed in
+terms of type, name, child nodes, and value. In the mean-
+time,childnodesalsocanbeparsedinthesefourcharacters.
+By the special syntax structure, child nodes are easy to be
+traversed,whichishelpfulforustogetthesharechildnodes
+between two ASTs. We build the ASTfrom a smart contract
+by py-solc-x (a python third-party package). With this
+package, we can transform the source code of smart con-
+tractsintoASTintheformofjson.TohandleASTsbetter,we
+change the form of ASTto dict (a python data structure that
+has a key and value).
+3.2. Collecting AST of Basic Malicious Smart Contract.
+First, we introduce the concept of basic malicious smart
+contract. For example, as stated in Section 2, arithmetic is
+known as integer overﬂow and integer underﬂow. But in
+fact, it contains many situations.
+(i) Basic Principles of Arithmetic
+We declare that the data structure ofxisuint8. We
+can infer that 0≤x ≤255. Ifx←255+1,x will be-
+come 0. Ifx←0−1,x will become 255.
+(ii) Multiplication Arithmetic
+We deﬁne thatuint256x� amount
+∗value, while
+value is an immutable value. We can change the
+value of the amount to makex bigger than 2
+256−1
+or smaller than 0. In this case, we will cause integer
+overﬂow and integer underﬂow.
+(iii) Addition Arithmetic
+We deﬁne thatuint256x� amount +_value. We
+also are able to makex exceed its value range in
+order to lead to addition arithmetic.
+(iv) Subtraction Arithmetic
+One of the forms of subtraction arithmetic feature
+codes isx � _value−amount. Modifying the value
+of amount can beget subtraction arithmetic.
+Like Re-entrancy, it also has some attack situations. If
+msg.sender.call.valuearises, there will be a high probability
+of causing re-entrancy. We name smart contracts with these
+most basic vulnerabilities basic malicious smart contracts.
+Wecollectbasicmalicioussmartcontractsandclassifythese
+malicious smart contracts according to the corresponding
+vulnerabilities.
+3.3.GettingSharedChildNodes.After we get the ASTof the
+smart contract to be analyzed and the ASTof the malicious
+smart contract, we need to obtain the shared child nodes
+between both of the ASTs. Speciﬁc implementation algo-
+rithmsaredescribedinAlgorithms1and2.Algorithm1gets
+allofthenodesfromanASTandAlgorithm2getstheshared
+child nodes between both of the ASTs. Algorithm 1 makes
+ASTandanemptylist(apythondatastructurelikeArray)as
+input. We call thislist
+A. We use recursion to traverse all
+nodes.BecausethedatatypeoftheASThasthreekinds:dict,
+list,andstring, weneedtotraversethenodeaccordingto the
+data type corresponding to the node. If the data type of the
+nodeislist,wetraverseallelementsofthecurrentnode.Ifthe
+datatypeofnodeisdict,wetraverseallofthenextlevelnodes
+of the current node. If the data type of the node is string, we
+willaddthenodetolist
+A.Algorithm2takesAST A andAST B
+as input and outputs a list calledchild_node.AST A is the
+ASTof thesmart contractto be analyzed.AST B is theASTof
+the malicious smart contract. First, we get all of the nodes in
+AST
+A and AST B by Algorithm 1. We makenodeA as the
+collection of allof the nodesinAST A and makenodeB as the
+collection of all of the nodes inAST B. *en, we traverse all
+nodes innodeA. If there is a node in bothnodeA and nodeB,
+weaddthisnodetothe child_node.Finally,wegettheshared
+child node between two ASTs in the form of a list.
+3.4.ExtractingFeatureVectors.We extract feature vectors
+from the shared child nodes. First of all, we already have
+some malicious smart contracts that are classiﬁed according
+to vulnerability categories. *en we obtain the shared child
+node between the smart contract that we need to judge and
+each type of malicious smart contracts. Finally, we will get a
+vectorconsistingofthenumberofcommonchildnodes.For
+example, we have 4 malicious smart contracts with arith-
+metic. We build a vectorv
+1consisting of 4 ASTs.
+Security and CommunicationNetworks 5
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 6 ---
+
+Collecting the source
+code of smart contract
+Extracting AST (B)
+from the source
+code
+Extracting AST (B)
+feature vectors
+from the child
+nodes
+Collecting AST (A) of
+the malicious smart
+contract
+Getting shared child
+nodes between
+A and B
+Labeling
+Classiﬁcation Training
+Figure 9: *e overview of security analysis based on machine learning.
+Over_flow.sol
+Kind Name Children Value
+Kind Name Children Value Kind Name Children Value
+Children_1 Children_2
+Figure 10: *e graph of AST.
+Input: astA: AST of the smart contract; node_list: an empty list; current_key: the keys of AST;
+Output: node_list: all node of AST in the form of list current_key� None
+ifastA is list typethen
+forkey∈astA.keysdo
+Algorithm1(i,node_list,current_key)
+endfor
+else
+ifastA is dict typethen
+forkey,value∈astA.itemsdo
+Algorithm1(value,node_list,key)
+end for
+else
+node_list.append([current_key,ast])
+endif
+end if
+A LGORITHM 1:Get all node and node’s value from AST.
+Input: astA: AST of the smart contract to be analyzed astB:AST of malicious smart contract
+Output: child_node: the list of the shared child node Algorithm1(astA,nodeA)Algorithm1(astB,nodeB)child_node is an empty list
+fornode∈nodeAdo
+ifnode∈nodeBthen
+child_node.append(node)
+endif
+end for
+A LGORITHM 2:Get common child nodes.
+6 Security and CommunicationNetworks
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 7 ---
+
+v1� AST 1,AST 2,AST 3,AST 4  􏼁. (1)
+*en wewill obtain avector composed of the numberof
+commonsubnodesbetweentheanalyzedsmartcontractand
+this vector. Suppose that the number of common subnodes
+isa, b, c, d, we get a feature vectorsv
+2.
+v2 � (a, b, c, d). (2)
+3.5.Labeling.For training our model with feature vectors,
+wewilllabelourfeaturevectors.Weusesomeanalysistools,
+including Slither [19] and Ethainter [20], to judge which
+vulnerability the smart contract in the data set possesses.
+*en we label the corresponding vulnerability for these
+feature vectors. If some smart contracts have no vulnera-
+bility, we will label them novulnerability.
+3.6. Training and Classiﬁcation.We use some machine
+learning classifying algorithms, such as KNN and SGD, to
+train our model.
+(i) KNN
+KNN is one of the simplest methods in data mining
+classiﬁcation technology. Firstly, we set a value
+named k. We already have a matrixM withm rows
+andn columns
+M �
+a
+11 · · · a1n
+⋮ ⋱ ⋮
+am1 · · · amn
+⎡⎢⎢⎢⎢⎢⎢⎢⎢⎢⎢⎢⎢
+⎢⎣
+⎤⎥⎥⎥⎥⎥⎥⎥⎥⎥⎥⎥⎥
+⎥⎦. (3)
+*en, we extract a feature vectorb from our shared
+subnodes between smart contracts to detect mali-
+cious smart contracts.
+b � b
+1, b2, . . ., bn  􏼁. (4)
+We will calculate the distance between these vectors
+b and each row of the matrix.
+di �
+�����������
+􏽘
+n
+j�0
+aij − bj􏼐 􏼑
+2
+􏽶􏽴
+. (5)
+*en we will obtain a distance vectord
+d � d1, d2, . . ., dm  􏼁. (6)
+Next, we sortd and get the smallest ﬁrstk elements
+in this vector. *e label that appears the most in
+thesek elements will be the label of the analyzed
+smart contract.
+(ii) SGD
+Gradient Descent is the process of minimizing a
+function by following the gradient of the loss
+function. Suppose that we have a matrixX withm
+rows andn columnsand avectorywithm elements.
+X �
+x11 · · · x1n
+⋮ ⋱ ⋮
+xm1 · · · xmn
+⎡⎢⎢⎢⎢⎢⎢⎢⎢⎢⎢⎢⎢⎢⎣
+⎤⎥⎥⎥⎥⎥⎥⎥⎥⎥⎥⎥⎥⎥⎦,
+y � y1, y2, . . ., ym  􏼁.
+(7)
+All elements iny can only be equal to 1 or -1. We
+wanttotrainafunctionf(X) � Xw T +bT whereb is
+a row vector withm elements andw is a row vector
+withn elements.
+w � w1, w2, . . ., wn  􏼁,
+b � b1, b2, . . ., bm  􏼁.
+(8)
+Loss function is used to modify the value of thew
+and b, which is deﬁned as follows:
+L �
+����������������������� �
+􏽘
+m
+i�1
+􏽘
+n
+j�1
+wj · xij􏼐 􏼑 + bi − yi⎛⎝ ⎞⎠
+2
+􏽶􏽴
+. (9)
+Weupdate w andb by makingtheLbecomesmaller
+and smaller. Finally, we ﬁnd the most suitable
+functionf(X) � Xw T +bT for our training model.
+4. Experiment
+4.1.CollectingDataSet.*eﬁrststepofourexperimentisto
+collect enough data. We use three data sets including
+Smartbugs [22], SolidiFi-benchmark, and Smartbugs-wilds.
+(i) Smartbugs
+Smartbugs is a dataset consisting of labeled smart
+contracts according to their vulnerabilities. *e
+concept information about Smartbugs is shown in
+Table 2.Smart contracts inSmartbugs havethe most
+basic vulnerability. So they are made to create basic
+malicious smart contract data sets.
+(ii) SolidiFi—benchmark
+SolidiFi—benchmark also has labeled smart con-
+tractswithdiﬀerentkindsofvulnerabilities,whichis
+similar to Smartbugs. But SolidiFi—benchmark has
+more smart contracts than SmartBugs. *e smart
+contracts in this dataset have been deployed in the
+real Ethereum network.
+(3) Smartbugs—wilds
+Smartbugs—wilds have a lot of smart contracts of
+real Ethereum environment. *ere are 13241 smart
+contracts in this dataset in total. But these smart
+contracts are not labeled. *erefore, we can not
+directly know whether the smart contract in this
+datasetisvulnerableandwewouldusesomeanalysis
+tools such as Slither and Ethainter to label these
+smart contracts. If these tools divided the smart
+contract into the same kinds of vulnerability or
+normal, the smart contract would be labeled. Oth-
+erwise, we abandon this smart contract.
+Security and CommunicationNetworks 7
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 8 ---
+
+First, we collect basic malicious smart contracts from
+Smartbugs. After collecting basic malicious smart contracts,
+we collect a lot of smart contracts as the ﬁnal experimental
+dataset to build and evaluate our method for smart contract
+vulnerability from Smartbugs-wilds and SolidiFI—bench-
+mark. Table 3 shows us the information of the ﬁnal ex-
+perimental dataset.
+4.2.Implemention.We obtain the ASTs from smart con-
+tracts in data sets by two python third-package that are py-
+solc-x and solidity-parse. First, we obtain the ASTs from
+basic malicious smart contract dataset and the ﬁnal ex-
+perimental smart contract dataset. *en we transfer these
+ASTsintoanotherformlikedict(apythondatastructure)in
+ordertotraversalallofthenodesoftheASTeasier.Next,we
+get the shared child nodes between basic malicious smart
+contracts’ ASTs and ﬁnal experiment smart contracts’ ASTs.
+Afterward, we make use of these shared child nodes to
+extractsomefeaturevectors.Inthemeantime,welabelthese
+vectorsonthebasisofcorrespondinglabeledsmartcontracts
+in the ﬁnal experimental dataset and get our last data sets.
+Finally, we use our machine learning algorithm to build our
+model and evaluate the eﬀectiveness of our model.
+4.3.Evaluation.First, we split the data set consisting of the
+featurevectors.*etrainsetandtestsetaresplitataratioof
+70% and 30%. *ere are 286 train samples and 122 test
+samples. We evaluated the eﬀectiveness of diﬀerent features
+and models by accuracy, precision, and recall. A confusion
+matrix is shown in Table 4. We use this confusion matrix to
+describe the concept of accuracy, precision, and recall.
+(1) Accuracy
+Accuracy reﬂects the ability of the classiﬁer to judge
+the whole data set:
+accuracy�
+TP +TN
+TP +FP +TN +FN . (10)
+(2) Precision
+Precision refers to the accuracy between the pre-
+dicted value and the real value:
+precision�
+TP
+TP +FP. (11)
+(3) Recall
+Recall indicates the ratio of the positive cases of the
+predicted pair to the true-positive cases:
+recall�
+TP
+TP +FN . (12)
+WebuildtwomodelsforourexperimentusingKNNand
+SGD.Inordertobettershowourexperimentalresults,weset
+up some comparative experiments to compare the eﬀec-
+tivenessofourmodelswithsomefamoussecuritytoolssuch
+as SmartCheck and Oyente by accuracy, recall, and
+precision.
+4.4.Result.*e experimental result is shown in Table 5. As
+wecan see, theKNN model hadthe bestexperimental result
+in detecting vulnerabilities, which had more than 90% ac-
+curacy, recall, and precision for all smart contract vulner-
+abilities in the experiment. *e experimental result of the
+SGDmodelwasnotverystable,whichhadthehighaccuracy
+forRe-entrancy,ArithmeticandAccessControl,buthadthe
+general accuracy for other vulnerabilities. Compared to
+OyenteandSmartCheck,machinelearningmodelsachieved
+better experimental results, although we think there are
+some reasons for the situation that Oyente and SmartCheck
+can not have a good experimental result.
+4.4.1.7eComparisonofOurModeltoOyente.Oyenteisthe
+earliest tool for detecting smart contract vulnerabilities. So
+Oyente can not detect some vulnerabilities raised in the last
+two or three years including some vulnerabilities belonging
+toAccessControl,BadRandomness,DenialofService,Short
+Address and Front Running. In other words, Oyente can
+only detect 7 types of vulnerabilities. *erefore this tool has
+low experiment scores in the above ﬁve kinds of vulnera-
+bilities. In addition, Oyente uses a dynamic analysis method
+to detect vulnerabilities. So this tool needs an Ethereum
+environment and solc compiler to execute detecting smart
+Table 2: Date set of malicious smart contracts.
+Vulnerability category *e number of smart contracts
+Arithmetic 15
+Access control 19
+Re-entrancy 20
+Bad randomness 8
+Denial of service 6
+Unchecked low level 5
+Short address 1
+Front running 4
+Table 3: Data set of the smart contracts for our experiment.
+Vulnerability *e number of smarts in data set
+Arithmetic 50
+Re-entrancy 60
+Access control 48
+Bad randomness 50
+Denial of service 50
+Unchecked low level 50
+Short address 50
+Front running 50
+Table 4: Confused matrix.
+Forecast
+Yes No
+Actual Yes True positive (TP) False negative (FN)
+No False positive (FP) True negative (TN)
+8 Security and CommunicationNetworks
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 9 ---
+
+Table 5: *e result of experiment.
+Vulnerabilities Models Tools
+Names
+KNN SGD Oyente SmartCheck
+Accuracy
+(%)
+Recall
+(%)
+Precision
+(%)
+Accuracy
+(%)
+Recall
+(%)
+Precision
+(%)
+Accuracy
+(%)
+Recall
+(%)
+Precision
+(%)
+Accuracy
+(%)
+Recall
+(%)
+Precision
+(%)
+Re-entrancy 95.45 95.45 95.83 95.45 68.18 70.83 70.10 72.10 72.10 75.20 60.10 63.50
+Arithmetic 95.54 90.90 91.10 90.10 98.10 95.10 74.50 62.10 64.50 85.20 53.10 65.54
+Access control 95.00 95.00 96.67 95.45 94.44 95.54 50.10 54.10 52.50 67.20 53.10 65.54
+Bad randomness 90.10 93.10 91.10 74.10 75.10 73.10 46.10 47.20 47.30 54.10 55.10 56.10
+Denial of service 90.20 90.26 90.56 64.20 65.10 62.40 47.10 48.42 43.64 61.10 59.10 60.20
+Unchecked low
+level 90.10 90.10 90.10 81.10 81.20 80.10 65.65 63.34 54.24 59.10 50.20 50.10
+Short address 91.10 91.10 92.85 78.10 77.27 82.14 49.30 48.45 47.65 67.10 61.10 61.10
+Front running 95.45 95.45 96.10 89.90 86.10 86.20 54.27 56.18 59.26 55.20 56.20 54.10
+Security and CommunicationNetworks 9
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 10 ---
+
+contracts, which leads to the fact that Oyente is highly
+dependent on solc compiler versions and Ethereum envi-
+ronment. During our experiment, some smart contracts
+could not be analyzed because their syntax is incompatible
+with the solc compiler and Ethereum environment. If smart
+contracts do not match the version of solc compiler and are
+not executed in the Ethereum environment, Oyente will not
+execute these smart contracts normally.
+4.4.2. 7e Comparison of Our Model to SmartCheck.
+SmartCheck is a static analysis tool for smart contract
+vulnerabilities. As a result, it does not need to execute smart
+contracts in the real Ethereum environment. In addition,
+SmartCheck can analyze more vulnerabilities than Oyente
+because this tool sets a lot of patterns to match corre-
+sponding vulnerabilities. But some patterns are not precise
+enough, which leads to the low accuracy of this tool to
+analyze smart contracts.
+4.4.3. Analysis of Our Model.From the result of our ex-
+periment, we can know that our model based on machine
+learning classiﬁcation algorithms has a good result com-
+paredtootheranalysistools.Butwefoundsomeproblemsin
+our experiment. First, with the exception of Re-entrancy,
+Arithmetic, Access Control, and Front Running, the ex-
+periment result of other vulnerabilities has declined. KNN
+modelandSGDmodelbothhavethissituation.Weﬁndthat
+the number of these basic malicious smart contracts cor-
+responding to these vulnerabilities is so small. *e fact may
+have a certain impact on our experiment. Compared to the
+KNNmodel,theSGDmodellookssounstableandperforms
+notwell.BecausetheSGDmodelneedssomanyparameters,
+and the model may not perform well if we set some un-
+suitable parameters for our model. Diﬀerent from other
+tools, we just detect smart contract vulnerabilities based on
+theirowncharacteristicsofstructureandgrammar.Sowedo
+not need to execute smart contracts or complex patterns to
+analyze smart contracts. *erefore, our method based on
+machine learning and shared child nodes have a better
+experimental result.
+5. Related Work
+5.1. Static Code Analysis.Static code analysis uses smart
+contracts’ semantic attributes such as EVM bytecode and
+assembly code to detect their bugs. Mythril [21] is a static
+analyzer that detects vulnerabilities through symbolic exe-
+cution with EVM bytecode. SmartCheck [18] uses pattern
+matching to analyze smart contracts in the form of XPath.
+*ese tools just verify some vulnerabilities that are
+predeﬁned. In addition, this analysis method needs to ﬁx up
+the matching rules manually based on their analysis eﬃ-
+ciency. So static code analysis has a high false-positive rate.
+5.2.DynamicAnalysisMethod.*emostfamoustechnology
+that makes use of the dynamic analysis method is formal
+veriﬁcation. *is method translates the source code or
+bytecode of the smart contract into some functions and
+checks the security of all functions by running the smart
+contract in a real blockchain system. Saxena et al. [23]
+adopted formal semantics of EVM to verify smart contracts.
+Compared to static code analysis, the dynamic analysis
+method executes smart contracts in the real blockchain
+system, which makes the dynamic analysis method more
+accurate but more time-consuming.
+5.3. Traditional Machine Learning Model.*e traditional
+machine learning model also deals with the semantic
+characteristic of smart contracts such as bytecode and AST,
+which is similar to static code analysis. But this model must
+set feature attributes manually and choose the most suitable
+feature attributes to build a training model. Compared to
+static code analysis, this method has a higher true-positive
+ratio. Compared to the dynamic analysis method, this so-
+lution is quicker to analyze smart contracts. But the tradi-
+tionalmachinelearningbasedanalysismethodisrequiredto
+adjust their feature attributes manually through accuracy,
+recall, and precision; the process of ﬁnding out the most
+suitable one costs much time. Furthermore, this model is
+diﬃcult to extend for analyzing some new vulnerabilities
+because the model will change with diﬀerent feature attri-
+butes, which means that the model will reselect features and
+retrain the analysis model.
+5.4.OurMachineLearningModel. Our model keeps some
+advantagesoverthetraditionalmachinelearningmodel.First
+of all, we achieve more accuracy, recall, and precision than
+some static analysis tools. In addition, we can analyze smart
+contracts with faster speed than some dynamic analysis tools.
+Also, our model updates some advantages based on the
+traditionalmachinelearningmodel.Bythesharedchildnodes
+ofASTs,ourmodelcantraintheanalysismodelautomatically
+rather than adjusting the feature attributes manually, and it is
+also easier to extend the model for detecting new vulnera-
+bilities. As long as we have the corresponding vulnerability
+smartcontractdatasets,wecanexpandour modeltoﬁndthe
+vulnerability. Detailed comparisons between our model and
+other solutions are shown in Table 6.
+10 Security and CommunicationNetworks
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 11 ---
+
+6. Conclusion
+In this work, we introduce a model that uses machine
+learning to analyze smart contracts’ vulnerabilities. First, we
+extract feature vectors from ASTs. Next, we get shared child
+nodes from the two ASTs. Finally, we use feature vectors to
+train our machine learning model and build a model which
+can detect the existed kinds of the smart contracts’ vul-
+nerabilities in Ethereum written in Solidity with 90% more
+for the accuracy, recall, and precision. In terms of the ac-
+curacyofdetectingsmartcontracts,ourmodelisbetterthan
+sometoolssuchasOyenteandSmartCheck.Inaddition,our
+model just needs ASTs of the analyzed smart contracts to
+ﬁnd vulnerabilities without setting complicated patterns or
+executing them in Ethereum, and so it is simple for pro-
+fessionals to make use of this model.
+However,ourmodelneedstobeimprovedinthefollowing
+aspects. First, we just detect which kinds of vulnerability the
+smart contract possesses, but we do not detect concrete
+problems and we also cannot locate the line of code where the
+vulnerability occurs in the smart contract. Second, this model
+just detects smart contracts in Ethereum written in Solidity. In
+the next step, we want to detect other blockchain systems such
+as EOS and Fabric. *ird, the number of our basic malicious
+smart contracts is not enough, which will have an eﬀect on the
+accuracy of the method. Last but not least, we do not make a
+tool using our model to detect smart contracts.
+Data Availability
+*e data used to support the ﬁndings of the study are in-
+cluded within the article.
+Conflicts of Interest
+*e authors declare that they have no conﬂicts of interest.
+Acknowledgments
+*isresearchwaspartially supportedbytheKeyProgramof
+the National Natural Science Foundation of China (no.
+61772166) and the Natural Science Foundation of Zhejiang
+Province of China (no. LZ17F020002).
+References
+[1] D. Chris,IntroducingEthereumandSolidityFoundationsof
+Cryptocurrency and Blockchain Programming for Beginners,
+Apress, New York, NY, USA, 2017.
+[2] S. Nakamoto and A. Bitcoin, “A peer-to-peer electronic cash
+system,” vol. 4, 2008 Bitcoin.–URL: https://bitcoin.org/
+bitcoin.pdf.
+[3] W.Ethereum,“Asecuredecentralisedgeneralisedtransaction
+ledger,”Ethereumprojectyellowpaper,vol.151,pp.1–32,2014.
+[4] X. Wang, X. Zha, G. Yu et al., “Attack and defence of
+ethereum remote apis,” inProceedings of the 2018 IEEE
+Globecom Workshops (GC Wkshps), pp. 1–6, IEEE, Abu
+Dhabi, UAE, December 2018.
+[5] N. Atzei, M. Bartoletti,and T. Cimoli, “A survey of attacks on
+ethereum smart contracts (sok),” inProceedings of the In-
+ternational conference on principles of security and trust,
+pp. 164–186, Springer, *essaloniki, Greece, April 2017,
+Lecture Notes in Computer Science.
+[6] Bo Jiang, Ye Liu, and W. K. Chan, “Contractfuzzer: fuzzing
+smart contracts for vulnerability detection,” inProceedingsof
+the 2018 33rd IEEE/ACM International Conference on Au-
+tomated Software Engineering (ASE), pp. 259–269, IEEE,
+Corum, Montpellier, France, September 2018.
+[7] J. He, M. Balunovi´ c, N. Ambroladze, P. Tsankov, and
+M. Vechev, “Learning to fuzz from symbolic execution with
+application to smart contracts,” inProceedings of the 2019
+ACMSIGSACConferenceonComputerandCommunications
+Security,pp.531–548,AssociationforComputingMachinery,
+London, UK, November 2019.
+[8] E.LaiandW.Luo,“Staticanalysisofintegeroverﬂowofsmart
+contracts in ethereum,” inProceedings of the 2020 4th In-
+ternationalConferenceonCryptography,SecurityandPrivacy,
+pp. 110–115, Association for Computing Machinery, New
+York, NY, USA, January 2020.
+[9] M.-L. Zhang and Z.-H. Zhou, “Ml-knn: a lazy learning ap-
+proach to multi-label learning,”PatternRecognition, vol. 40,
+no. 7, pp. 2038–2048, 2007.
+[10] J. Liao, T. Tsai, C. He, and C. Tien, “Soliaudit: smart contract
+vulnerability assessment based on machine learning and fuzz
+testing,” inProceedingsofthe2019SixthInternationalCon-
+ferenceonInternetof7ings:Systems,ManagementandSe-
+curity(IOTSMS),pp.458–465,IEEE,Granada,Spain,October
+2019.
+[11] P. Momeni, Y. Wang, and R. Samavi, “Machine learning
+model for smart contracts securityanalysis,” inProceedingsof
+the 201917th International Conference on Privacy, Security
+Table 6: *e comparison.
+Analysis method Comparison between these analysis methods
+Names *e speed of code
+analysis
+*e accuracy of code
+analysis
+Diﬃculty of training analysis
+model
+Static code analysis Quick Low Diﬃcult
+Dynamic analysis method Slow High Diﬃcult
+Traditional machine learning-based analysis
+method Quick High Diﬃcult
+Our novel machine learning-based analysis
+method Quick High Easy
+Security and CommunicationNetworks 11
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License
+
+
+
+--- PAGE 12 ---
+
+and Trust (PST), pp. 1–6, IEEE, Fredericton, NB, Canada,
+August 2019.
+[12] W. Wen, X. Xue, Y. Li, P. Gu, and J. Xu, “Code similarity
+detection using ast and textual information,”International
+JournalofPerformabilityEngineering, vol. 15, no. 10, Article
+ID 2683, 2019.
+[13]´A.HajduandD.Jovanovi ´c,“Solc-verify:amodularveriﬁerfor
+solidity smart contracts,” inProceedings of the Working
+ConferenceonVeriﬁedSoftware:7eories,Tools,andExper-
+iments, pp.161–179, Springer, New York City, NY, USA, July
+2019.
+[14] C.F.Torres,M.Baden,R.Norvill,andH.Jonker,“Ægis:smart
+shielding of smart contracts,” inProceedingsofthe2019ACM
+SIGSAC Conference on Computer and Communications Se-
+curity,pp.2589–2591,AssociationforComputingMachinery,
+New York City, NY, USA, November 2019.
+[15] Ncc Group, “Decentralized application security project top
+10,” 2018, https://www.dasp.co/.
+[16] A. Mense and M. Flatscher, “Security vulnerabilities in
+ethereum smart contracts,” inProceedingsofthe20thInter-
+national Conference on Information Integration and Web-
+BasedApplications&Services,pp.375–380,IEEE,Yogyakarta,
+Indonesia, November 2018.
+[17] S. Tikhomirov, E. Voskresenskaya, I. Ivanitskiy, R. Takhaviev,
+E. Marchenko, and Y. Alexandrov, “Smartcheck: static
+analysisofethereumsmartcontracts,”inProceedingsofthe1st
+International Workshop on Emerging Trends in Software
+Engineering for Blockchain, pp. 9–16, Association for Com-
+puting Machinery, Gothenburg, Sweden, May 2018.
+[18] E. Zhou, S. Hua, B. Pi et al., “Security assurance for smart
+contract,” inProceedings of the 2018 9th IFIP International
+Conference on New Technologies, Mobility and Security
+(NTMS), pp. 1–5, IEEE, Paris, France, February 2018.
+[19] J. Feist, G. Grieco, and A. Groce, “Slither: a static analysis
+framework for smart contracts,” inProceedings of the 2019
+IEEE/ACM2ndInternationalWorkshoponEmergingTrends
+inSoftwareEngineeringforBlockchain(WETSEB), pp. 8–15,
+IEEE, Montreal, Canada, May 2019.
+[20] L. Brent, N. Grech, S. Lagouvardos, B. Scholz, and
+Y.Smaragdakis,“Ethainter:asmartcontractsecurityanalyzer
+for composite vulnerabilities,” inProceedingsofthe41stACM
+SIGPLANConferenceonProgrammingLanguageDesignand
+Implementation, pp. 454–469, Association for Computing
+Machinery, New York City, NY, USA, June 2020.
+[21] S. Zhang, A. Choromanska, and Y. LeCun, “Deep learning
+withelasticaveragingsgd,”vol.1,pp.685–693, inProceedings
+of the 28th International Conference on Neural Information
+Processing Systems, vol. 1, pp. 685–693, MIT Press, Cam-
+bridge, MA, USA, December 2015.
+[22] T. Durieux, J. F. Ferreira, R. Abreu, and P. Cruz, “Empirical
+review of automated analysis tools on 47,587 ethereum smart
+contracts,” inProceedings of the ACM/IEEE 42nd Interna-
+tionalConferenceonSoftwareEngineering, pp. 530–541, New
+York City, NY, USA, July 2020.
+[23] M. Saxena, P. Daian, D. Park, Y. Zhang, and G. Ros ¸u, “A
+formal veriﬁcation tool for ethereum vm bytecode,” inPro-
+ceedings of the 2018 26th ACM Joint Meeting on European
+Software Engineering Conference and Symposium, pp. 912–
+915, New York City, NY, USA, November 2018.
+12 Security and CommunicationNetworks
+ 2037, 2021, 1, Downloaded from https://onlinelibrary.wiley.com/doi/10.1155/2021/5798033 by CochraneItalia, Wiley Online Library on [14/05/2026]. See the Terms and Conditions (https://onlinelibrary.wiley.com/terms-and-conditions) on Wiley Online Library for rules of use; OA articles are governed by the applicable Creative Commons License

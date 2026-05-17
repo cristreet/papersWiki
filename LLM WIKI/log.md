@@ -16,6 +16,7 @@ Registro cronologico append-only del vault. Ogni voce usa un prefisso stabile: `
 - Create le pagine concetto [[LLM Wiki]] e [[Wiki persistente]].
 - Creati i workflow [[Ingest]], [[Query]] e [[Lint]].
 - Aggiornato [[index]].
+
 ## [2026-05-15] ingest | Corpus paper smart contract security
 
 - Acquisiti 20 PDF da `raw/papers/`.
@@ -25,3 +26,12 @@ Registro cronologico append-only del vault. Ogni voce usa un prefisso stabile: `
 - Aggiornato [[index]] e collegata la mappa da [[Home]].
 - Aggiornato [[Agent]] per dichiarare `raw/papers/` come cartella ufficiale di paper immutabili.
 - Stato: prima passata seed completata; seconda passata consigliata su dataset, metriche, baseline e minacce alla validita.
+
+## [2026-05-17] ingest | Seconda passata corpus smart contract security
+
+- Estratto testo completo dei 20 PDF in cache temporanea `tmp/pdfs/fulltext/`.
+- Aggiornate le 20 schede paper con sezione `Seconda passata - valutazione sperimentale`.
+- Create le mappe [[Matrice comparativa dei paper smart contract security]], [[Dataset per smart contract vulnerability detection]], [[Metriche e baseline nei detector ML per smart contract]] e [[Tassonomia vulnerabilita smart contract]].
+- Aggiornata [[Smart Contract Security Papers]] con i risultati della seconda passata.
+- Aggiornato [[index]].
+- Stato: corpus ora interrogabile per confronto metodologico; restano da fare letture ultra-dettagliate delle tabelle numeriche per alcuni paper con estrazione PDF rumorosa.

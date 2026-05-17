@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -58,3 +58,21 @@ Survey completa su tecniche machine learning per la detection di vulnerabilita s
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | survey |
+| Dataset / corpus | Letteratura su ML per smart contract vulnerability detection. |
+| Metriche | Non benchmark primario; confronta famiglie ML e trade-off. |
+| Baseline / confronti | Raccoglie tool tradizionali e ML-based, inclusi Oyente, SmartCheck, Securify, Slither, ContractFuzzer. |
+| Vulnerabilita coperte | Reentrancy, access control, arithmetic, timestamp, gas/DoS e altre classi comuni. |
+| Limiti / minacce alla validita | Fonte secondaria; utile per tassonomia, ma non sostituisce verifica sui paper primari. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

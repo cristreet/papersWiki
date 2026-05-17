@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -59,3 +59,21 @@ Framework automatico per raccogliere vulnerabilita e fix di smart contract Ether
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | dataset mining |
+| Dataset / corpus | GitHub, CVE/NVD e dataset esistenti; raccoglie vulnerabilita e fix Ethereum. |
+| Metriche | Dimensione, eterogeneita, tipi vulnerabilita, supporto CWE, presenza fix e metadati. |
+| Baseline / confronti | Sette tool: Osiris, Slither, SmartCheck, Solhint, Honeybadger, Mythril, Maian. |
+| Vulnerabilita coperte | Vulnerabilita Ethereum classificate da tool e CVE/fix. |
+| Limiti / minacce alla validita | Label tool-based potenzialmente rumorose; supporto principalmente Solidity; non tutti i dataset supportano CWE. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

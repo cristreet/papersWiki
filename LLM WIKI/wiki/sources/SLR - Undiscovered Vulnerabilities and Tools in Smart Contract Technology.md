@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -58,3 +58,21 @@ Revisione sistematica della letteratura 2016-2021 per individuare vulnerabilita 
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | SLR |
+| Dataset / corpus | Letteratura 2016-2021; confronta vulnerabilita, tool e dataset usati nei lavori precedenti. |
+| Metriche | Falsi positivi, falsi negativi e caratteristiche dei tool come dimensioni di confronto. |
+| Baseline / confronti | Tool analysis comparativa; non un nuovo detector. |
+| Vulnerabilita coperte | Vulnerabilita sottostudiate e gap rispetto agli strumenti disponibili. |
+| Limiti / minacce alla validita | Copertura temporale limitata al periodo 2016-2021; richiede aggiornamento con lavori successivi. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

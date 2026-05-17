@@ -1,8 +1,8 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-15
-status: seed
+updated: 2026-05-17
+status: active
 tags:
   - smart-contract-security
   - paper
@@ -60,3 +60,21 @@ Fuzzer ibrido per smart contract che usa analisi delle dipendenze dati, genetic 
 
 - Prima passata completata su titolo, abstract, conclusione e segnali metodologici principali.
 - Da approfondire in una seconda passata: dataset, metriche, baseline, tool confrontati e minacce alla validita.
+
+## Seconda passata - valutazione sperimentale (2026-05-17)
+
+| Campo | Dettaglio |
+|---|---|
+| Tipo di contributo | hybrid fuzzing |
+| Dataset / corpus | Dataset per coverage e dataset di contratti vulnerabili; include piccoli/grandi contratti e casi noti. |
+| Metriche | Instruction coverage, true positives, false positives, vulnerabilita rilevate e tempo. |
+| Baseline / confronti | Oyente, Mythril, Manticore/M-Pro, ILF, sFuzz. |
+| Vulnerabilita coperte | Assertion failure, integer overflow, reentrancy, transaction-order dependency, unhandled exception, unsafe delegatecall, leaking ether/ether locking. |
+| Limiti / minacce alla validita | Coverage non implica automaticamente detection; symbolic execution ha costo, fuzzing puo convergere prematuramente. |
+
+### Implicazioni per il corpus
+
+- Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
+- I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
+- Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
+

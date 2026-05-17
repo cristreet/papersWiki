@@ -1,0 +1,1570 @@
+
+
+--- PAGE 1 ---
+
+An Empirical Evaluation of the Effectiveness of
+Smart Contract V eriﬁcation Tools
+Bruno Dias , Naghmeh Ivaki , Nuno Laranjeiro
+University of Coimbra
+Centre for Informatics and Systems of the University of Coimbra
+Department of Informatics Engineering, Portugal
+brdias@student.dei.uc.pt, naghmeh@dei.uc.pt, cnl@dei.uc.pt,
+Abstract—Blockchain has become popular due to its use in
+cryptocurrencies and potential to support different business-
+critical services (e.g., ﬁnancial services, retail). The smart contract
+is at the center of blockchain systems and is a coded speciﬁcation
+of an agreement between interacting partners in a transaction.
+Like other software artifacts, smart contracts are prone to carry
+residual faults. As many contracts are being used to handle
+ﬁnancial transactions, huge losses may occur if a vulnerability is
+exploited. Also, a faulty contract cannot be corrected once it has
+been deployed on the blockchain, it can only be terminated and a
+new one must be deployed, which aggravates the cost of deploying
+contracts with faults and marks the reputation of the provider .
+Smart contract veriﬁcation tools have been emerging, but limited
+knowledge is available regarding their real effectiveness. In this
+paper, we deﬁne a smart contract defect classiﬁcation scheme
+based on the Orthogonal Defect Classiﬁcation and apply it to
+a contract dataset, which has been extracted from multiple
+sources and holds different types of defects. We use the dataset
+to evaluate three state of the art veriﬁcation tools regarding
+their fault detection performance. Results show the relatively
+low effectiveness of the tools and their complementarity.
+Index Terms—Blockchain, Smart Contract, Software Vulnera-
+bility, Fault Injection, Vulnerability Detection Tools.
+I. I NTRODUCTION
+Blockchain systems have become very popular mostly due
+to their application in cryptocurrencies, but they are also
+being seen as a promising way to support diverse business-
+critical services in a wide range of domains. At the core
+of a blockchain system, we ﬁnd smart contracts, which are
+programs stored on the blockchain that run when predeter-
+mined conditions are met. In practice, they serve to automate
+an agreement between parties that wish to perform a certain
+transaction. Nowadays, we are seeing blockchain applications
+in healthcare, licensing in the music industry, or payment
+processing in ﬁnancial services. In these contexts, the presence
+of a software fault in a contract may bring in disastrous
+consequences for the parties involved, such as the well-known
+bug in the DAO (Decentralized Autonomous Organization) [1].
+Smart contracts can be written in mainstream languages
+like Java, but developers usually resort to smart-contract
+speciﬁc languages like Solidity [2], many times without proper
+expertise. The software development processes in this domain
+tend to be informal, making V eriﬁcation and V alidation (V&V)
+activities more difﬁcult to integrate, at least when compared
+to classic critical systems, where V&V ﬁts rather well [3].
+Despite the technology being relatively recent, there are al-
+ready several tools for verifying smart contracts (e.g., static
+analysers like Slither [4], abstract interpreters like Securify
+[5], or tools based on symbolic execution like Mythril [6]).
+Such tools are recent and known to have limitations regarding
+their effectiveness. Indeed, previous studies have analyzed
+the effectiveness of smart contract veriﬁcation tools, but only
+focus on certain classes of tools (e.g., static analysis) [4], [5],
+[7], or use small sets of contracts [8], or a low number of
+faults [9], or do not analyze tools effectiveness with respect to
+the different classes of faults present in contracts [10]. Other
+clear difﬁculty is having a standard classiﬁcation of faults for
+blockchain smart contracts, as current schemes struggle to ﬁt
+the speciﬁc defects arising in smart contracts [9], [11], [12].
+In this paper, we deﬁne a smart contract defect classiﬁcation
+scheme, using the Orthogonal Defect Classiﬁcation [13] as
+structure. We analyze several sources of contract faults and
+classiﬁcations, namely [2], [11], [12], [14], and deﬁne a fault
+classiﬁcation scheme for smart contracts, in which we ﬁt
+known faults. We then extract contracts from existing datasets
+[11], [14], [15] to create a set composed of 222 contracts that
+ﬁt in three groups (following the structure in [11]): i) contracts
+with known software defects (including vulnerabilities) of
+various types; ii) contracts where those defects have been
+corrected; and iii) contracts designed to mislead veriﬁcation
+tools. We then analyze the effectiveness of the latest versions
+of three smart contract veriﬁcation tools Mythril [6], Securify2
+[5], and Slither [4] by running them against the three groups of
+contracts. Results are analyzed according to the tools’ overall
+detection capabilities and also their false-positive and false-
+negative rates. We provide a view on the different types of
+defects the tools are able to detect and cases where they
+are misled, identifying clear points where tools need to be
+improved.
+Results reﬂect the relatively low detection capabilities of the
+different tools, which detect just a fraction of the defective
+contracts, but also show the complementarity of the tools,
+which are able to detect different faults and of different types.
+The alerts produced by the tools also allowed us to identify
+new cases of faults in the analyzed smart contracts (previously
+unknown), although this is carried out at the expense of
+manually analyzing alerts, which are also produced in different
+magnitudes by the tools. The main contributions of this paper
+are the following:
+17
+2021 IEEE 26th Pacific Rim International Symposium on Dependable Computing (PRDC)
+2473-3105/21/$31.00 ©2021 IEEE
+DOI 10.1109/PRDC53464.2021.00013
+2021 IEEE 26th Pacific Rim International Symposium on Dependable Computing (PRDC) | 978-1-6654-2476-9/21/$31.00 ©2021 IEEE | DOI: 10.1109/PRDC53464.2021.00013
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 2 ---
+
+• The deﬁnition of a defect classiﬁcation scheme tailored
+for smart contract faults, structured around the Orthogo-
+nal Defect Classiﬁcation (ODC) and in the general fault
+models presented in [16], which we now extended to take
+into account speciﬁc smart contract faults [2], [11], [12],
+[14].
+• A reusable dataset of smart contracts, which were mostly
+extracted from previous work [11], [14], [15], available at
+[17]. The selection was made to consider contracts that
+hold diverse types of defects (i.e., defects representing
+different classes of software faults), their respective ﬁxed
+versions, and contracts holding diverse defect patterns,
+which are however not exploitable.
+• A view of the overall effectiveness of different state of
+the art smart contract veriﬁcation tools (i.e., Securify2
+[5], Mythril [6], and Slither [4]), including an analysis
+of the tools complementarity in detecting known and
+unknown faults of different types, allowing for individual
+tool improvement and effective tool ensemble.
+This paper is organized as follows. Section II presents
+background and related work and Section III presents the
+design of our experimental study. Section IV discusses the
+results and Section V presents the main threats to the validity
+of this work. Finally, Section VI concludes this paper.
+II. B
+ACKGROUND AND RELA TED WORK
+This section overviews background on software defect
+classiﬁcation schemes and related work on the evaluation
+of smart contract veriﬁcation tools. There are several works
+on generic defect classiﬁcation schemes, such as the IEEE
+Standard 1044–2009 Classiﬁcation for Software Anomalies
+2010, Hewlett-Packard’s Defect Origins, Types and Modes
+(DOTM) and the Orthogonal Defect Classiﬁcation (ODC)
+[13]. ODC is a set of analytical methods used for software
+development and test process analysis to characterize software
+defects that consists of eight orthogonal attributes [13]. Of
+these attributes, there are two that serve to characterize the
+software defect, namely defect type which represents the nature
+of the change performed to ﬁx a certain defect (e.g., algorithm,
+assignment); and qualiﬁer, which complements the defect type
+by describing the state of the code prior to the correction (e.g.,
+missing, incorrect, or extraneous).
+There are recent efforts to deﬁne or adapt software de-
+fect classiﬁcation schemes for blockchain smart contracts.
+The Decentralized Application Security Project (DASP) [12]
+identiﬁes the top 10 types of vulnerabilities that threaten
+the security of smart contracts. However, the categorization
+presented in the work is not systematical and complete. In
+[18], the authors use the Bugs Framework developed by the
+National Institute of Standards and Technology (NIST) to
+classify known vulnerabilities, although it was found that most
+of the vulnerabilities at the time, fell outside the scope of the
+Bugs Framework classes. This tends to aggravate with time, as
+new issues are discovered and must be properly characterized
+by a classiﬁcation scheme.
+Poston [19] maps the OW ASP Top 10 list of web application
+vulnerabilities [20] to blockchain, highlighting that 9 out of
+10 apply to blockchain. Zhang et al. [11] use the IEEE
+Standard Classiﬁcation for Software Anomalies to ﬁt smart
+contract defects. The standard has now been withdrawn and
+the classiﬁcation tends to mix causes and effects at similar
+semantic levels (e.g., a calculation bug is expressed at the
+same level as Denial of Service item, which is an effect of the
+exploitation of a bug). Thus, having a more comprehensive
+way of characterizing contract defects is still open research.
+Previous work has been carried out on the evaluation of
+smart contract veriﬁcation tools. Tsankov et al. [5] present
+an abstract interpreter (Securify) that can detect 7 vulnera-
+bilities: Reentrancy, Locked Ether, Missing input validation,
+Transaction ordering-dependent amount, receiver and transfer,
+Mishandled exceptions and Lost Ether. The authors evaluated
+the tool with two datasets of contracts, one consisting of
+the Ethereum Virtual Machine (EVM) bytecode of 24,594
+smart contracts and another one consisting of 100 Solidity
+smart contracts. The tool is compared against Oyente [21] and
+Mythril [6] in terms of detection accuracy and false positives.
+Slither [4] is a static analysis tool that can detect various
+types of contract defects, like shadowing, uninitialized vari-
+ables, reentrancy, suicidal contracts, locked ether and arbitrary
+sending of ether; and also defects related with optimization
+detection, variables that should be declared as constants, and
+functions that should be declared as externals. The authors
+have evaluated the tool using a set of 1,000 popular contracts
+to ﬁnd out it outperforms Solhint, SmartCheck, and Securify
+in terms of accuracy and false-positive rates.
+The authors in [7] evaluate the bug detection effectiveness
+of a static analysis tools, namely Oyente, Securify, Mythril,
+Smartcheck, Manticore, and Slither. The approach is based
+on the injection of bugs in contracts, based on known bug
+patterns. The authors inject only the types of defects that the
+tools claim to be able to detect and use classic metrics like
+false-positive and false-negative rates to characterize the tools’
+effectiveness. In [8] the authors evaluate Oyente, Securify,
+Mythril and Smartcheck using ten contracts and express the
+tools’ effectiveness by performing a Receiver Operating Char-
+acteristic (ROC) analysis and also analyze accuracy, revealing
+differences and gaps in the tools’ effectiveness.
+A review of nine automated analysis tools for smart con-
+tracts is presented in [10]. One of the goals is to analyze the
+tools’ effectiveness, for which the authors use 47,587 ethereum
+smart contracts (69 manually annotated plus 47,518 which
+represented, at the time, all the contracts in the ethereum
+network). There is open space for richer analysis regarding
+the different outcomes (i.e., true positives, false negatives, and
+false positives), particularly considering the different types of
+software faults present in the dataset.
+A framework for analyzing and testing smart contracts is
+presented in [9]. The authors evaluate the proposed tool in
+perspective with Oyente, Securify, Maian, SmartCheck and
+Mythril. The evaluation uses 1,838 contracts and 8 faults
+which are used to produce 12,866 mutated contracts. The
+different tools are then executed to detect faults and com-
+pared via precision and recall. Y e et al. [22] propose a bug
+benchmark which is then demonstrated by running Oyente
+and Slither against 1,010 contracts randomly selected from
+18
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 3 ---
+
+etherscan.io
+In summary, despite the merits of current defect classiﬁ-
+cation schemes used, we ﬁnd a few limitations with current
+schemes being used, namely the use of outdated structures,
+such as in [11], or schemes that tend to only reﬂect frequent
+vulnerabilities (e.g., [12]) or require strong adaptations of
+existing standards [18]. Researches that evaluate veriﬁcation
+tools are quite scarce, and in addition to the fast moving pace
+of the ﬁeld, we ﬁnd them either focused on a certain class
+of tools [4], [5], [7], or using small sets of contracts [8], a
+low number of faults [9], or lacking deeper analysis regarding
+tools’ capabilities, especially with respect to the different types
+of software faults that can arise in code [10].
+III. A
+PPROACH AND STUDY DESIGN
+This section presents the approach used to evaluate the
+effectiveness of veriﬁcation tools in presence of different types
+of faults in smart contracts. We go through the following steps,
+described in further detail in the next paragraphs:
+1) Deﬁnition of a smart contract fault classiﬁcation;
+2) Deﬁnition of the set of contracts for the experiments;
+3) Selection of contract veriﬁcation tools;
+4) Execution of the tools against the selected contracts;
+5) Results analysis, based on a set of metrics of interest.
+In Step 1) we begin by analyzing smart contract faults
+and deﬁning a classiﬁcation scheme tailored for this kind
+of issues, which is structured around the Orthogonal Defect
+Classiﬁcation (ODC) defect classiﬁcation scheme [13] and
+builds on a preliminary, non-comprehensive, classiﬁcation
+used in [23]. We ﬁrst analyze various sources of contract
+faults and classiﬁcations [2], [11], [12], [14], to ﬁnd they are
+generally not comprehensive, being unable to characterize all
+defects that can appear in smart contracts (at least the known
+ones). By analyzing multiple classiﬁcations and defect sources
+and ﬁnding support in an established scheme like ODC, we
+aim at providing a framework in which contract defects ﬁt
+easily.
+In Step 2),w e select a set of smart contracts to be used for
+the evaluation of veriﬁcation tools. We are mainly interested
+in using three types of contracts (as in [11]): i) contracts with
+known software defects; ii) contracts where known defects
+have been corrected (and carry no known defects); iii) con-
+tracts that have been crafted to mislead veriﬁcation tools (i.e.,
+contracts that hold a certain vulnerability pattern that is, in
+practice, not exploitable). Also, we are interested in keeping
+the set small but, at the same time, holding diverse defects.
+We identiﬁed three main sources of contracts [11], [14],
+[15]. As mentioned, we were interested in contracts carrying
+known defects (named Set 1 - defective) and their corrected
+TABLE I: The dataset of smart contracts per origin.
+
+ 
+ 	 	
+
+!" " $   !#
+
+  ! $    
+		# "  $ "   
+		
+ !  
+	
+  
+
+! 
+
+version (named Set 2 - ﬁxed ) and also contracts created to
+mislead tools by holding a certain vulnerability pattern that is,
+in practice, not exploitable (named Set 3 - misleading). The
+selection was complemented with our own implementation of
+more contracts (1 from [11], 4 from [14], and 7 from [15]) to
+allow having at least one corrected version for each defective
+contract. Thus, we collected 94 defective contracts with 131
+known defects, 98 ﬁxed contracts and 30 misleading contracts.
+The exact numbers per origin can be found in Table I.
+Step 3) involves the selection of contract veriﬁcation
+tools. We aimed at popular tools and also tools of different
+operational nature. Thus, we selected an abstract interpretation
+tool (Securify2), a static analysis tool (Slither), and a symbolic
+execution tool (Mythril), presented in further detail in Table
+II.
+We execute the tools ,i nStep 4), against the whole set
+of contracts, collect their output and store the relevant in-
+formation by processing the heterogeneous outputs produced
+by the tools, mapping the outcome to the analyzed contracts
+and known faults. The tools are run using default parameters
+(details available at [17]), thus not being conﬁgured to detect
+any particular type of issues in the contracts.
+In Step 5) results are analyzed and all cases of potential
+false-positives (i.e., software faults signaled by the tool that
+in reality do not exist) are manually veriﬁed to check if the
+signaled defect really exists (the contracts may hold unknown
+vulnerabilities) or not. Overall, we will be examining the tools’
+overall effectiveness regarding known faults and unknown
+faults that will be signaled and their complementary abilities
+in the detection of certain classes of faults present in our fault
+model. With Set 1 (defective) we examine the tools’ detection
+capabilities and the associated effort (i.e., the number of alerts
+triggered by each tool). In Set 2 (ﬁxed) we are ﬁrstly interested
+in examining the true negative rates (the tool signaling a
+contract as not holding a defect, which should be the case for
+all contracts in this set considering known defects only). In
+Set 3 (misleading), we place the tools in presence of contracts
+that potentially trigger false positives.
+IV . R
+ESULTS AND DISCUSSION
+In this section, we ﬁrst present the defects/vulnerabilities
+classiﬁcation scheme (for the sake of simplicity, we use
+“defects” in the rest of the document). The scheme was
+built based on the analysis, from a security perspective, of
+the data collected from several sources (as discussed in the
+previous section). We then present the results regarding the
+evaluation of the effectiveness of the three smart contract
+veriﬁcation tools. We begin by overviewing the results and
+discuss the outcome per type of defect and tool. The section
+concludes with some results highlights, including clear gaps
+in the effectiveness of the veriﬁcation tools.
+TABLE II: Tools selected to evaluate the smart contracts.
+
+   	
+	
+ 		 &%!# 
+	"  &%  
+$ 		 &% !19
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 4 ---
+
+TABLE III: Smart contract defect classiﬁcation (part 1 of 2).
+#
+""
+#
+#$! # #
+#!!'
+ #$" #%  
+ #&!#
+ ,("$*"0*%$+)$,"+6
+7 5
+ 
+ ,("$*"0*%$+)$$.&())%$6
+7 5
+ 
+ ,("))$#$*+)$,"+67 5 
+ ,("))$#$*+)$$.&())%$67 5 
+ ,("+*%4$(#$*6
+7 5
+ 
+	 ,("+*%4(#$*67 5 
+
+ 
+$*"0*%$%*%(,(")3&%$*()6$$*"0*%(
+%$*(76
+7
+5
+  $+ *%())$$*"0)*%(&%$*(64>=F14>A71))%
+$$*"0%$*(
+ 
+$*"0*%$%%"("6
+7 5
+  $+ 
+$*($"%$*(%""%-
+ 
+$*"0*%$%**,(")6
+7 5
+  $+ *%())%
+ %$)*(+*%(67 5  %" +*%(0*%$
+#&(%&())%$*(%"
+ %#&"(()%$67 5  $+ %#&"(
+ (*#*.&())%$+)$))$#$*67 5  $+ (*#*,(3+$("%-
+ #))4/4%$,"++)$,("$*"0*%$6
+7 5   
+  
+ 
+$*($6
+7 5
+  $+ (*#*
+ 
+$*((+$*%$6
+7 5
+  $+ (*#*,(3+$("%-64>=>14@14?71()%$))+)64
+>B7
+	 ,"+))$*%,("67 5 
+
+ ,"+))$#$*-**%%#$/*)67 5  $+ (*#*$*$$))+
+ +)%&(*+"4$)/#%")67 5  $+ 
+$*($"%$*(%""%- 	$+"4$/#%")1%1%$%#"%))
+ +"4$)/#%"$#)))$*%,("%(+$*%$
+67
+5  $+ 
+$*($"%$*(%""%- 	$+"4$/#%")1%1%$%#"%))
+ ,"+))$*%%$*(*())67 5  $+ 
+$*($"%$*(%""%- %
+ %$)*(+*%($#67 5  %" +*%(0*%$
+#&(%&())%$*(%"1%$)*(+*%($#64>>E14>@7
+ ("/&6221/*89767 5  "%!$ )"#**%$)%
+ "(*%$%$,($*)**,("6
+7 5
+  $+ 
+$*($"%$*(%""%- 
+#&(%&())%$*(%"
+ ("$#6("%-$767 5  $+ 
+$*($"%$*(%""%- %
+ +$*%$*/&,(")))$#$*+)$(*((/,"+)
+67
+5  $+ 
+$*($"%$*(%""%- (*((/ +#&-*+$*%$*/&,("64>?D7
+	 ,("))$#$*+)$$%*(,("67 5 
+
+ +$*%$*/&,(")))$#$*+)$(*((/,"+)
+67
+5  $+ 
+$*($"%$*(%""%- (*((/ +#&-*+$*%$*/&,("64>?D7
+ ::%$)*(+*(%+$)**#$*6
+7 	5
+ 
+ :('+(:%$*($)*%$)$(67 	5  %" +*%(0*%$
+#&(%&())%$*(%"
+ :('+(:%$$&+*,("6)76
+7 	5
+  %" +*%(0*%$
+#&(%&(
+$&+*"*%$
+ ::$.&())%$+))($%$*%$67 	 5     
+ :('+(:)+.&())%$%$*($)*%$)$(67 	 5       %" +*%(0*%$
+#&(%&())%$*(%"
+ :('+(:)+.&())%$%$$&+*,("6)76
+7 	 5    
+   %" +*%(0*%$
+#&(%&(
+$&+*"*%$
+ ::%$)*2)+.&())%$%$*($)*%$)$(6
+7 	 5  
+     %" +*%(0*%$
+#&(%&())%$*(%"
+ ::%$)*(+*)+.&())%$%$$&+*,("6)76
+
+7 	 5  
+  
+   %" +*%(0*%$
+#&(%&(
+$&+*"*%$
+	 ::$.&())%$+))($%$*%$67 	 5     
+
+ :('+(:)+.&())%$%$*($)*%$)$(67 	 5       %" +*%(0*%$
+#&(%&())%$*(%"
+ ::%$)*2)+.&())%$%$*($)*%$)$(6
+7 	 5  
+     %" +*%(0*%$
+#&(%&())%$*(%"
+ :('+(:)+.&())%$%$$&+*,("6)76
+7 	 5    
+   %" +*%(0*%$
+#&(%&(
+$&+*"*%$
+ ::%$)*(+*)+.&())%$%$$&+*,("6)76
+
+7 	 5  
+  
+   %" +*%(0*%$
+#&(%&(
+$&+*"*%$
+ $,($*!$6221+(($*"$76
+7 	5
+  "%!$ "$*($)($.&*"$*($)(
+ !%$)"#*6	7 	5	  "%!$ )"#**%$)%
+ !%$*+($"+)%(%-,""")6	7 	5	  "%!$ %$*(*$*(*%$ %1$!"%-4","""64>=A14A14F7
+ !%$$&+*())"$*6	
+7 	5	
+  "%!$ )))*(+*+( %(*())**!64F14E7
+ !%$.*($"""6	7 	5	  "%!$ %$*(*$*(*%$ %-*(,(*64>>@14>>7
+	 !%$%(*%(,"$6	7 	5	  "%!$ "$*($)($.&*"$*($)(
+
+ !%$-(**%(*((/*%(%*%$6	7 	5	  $+ *%()),("&**!64>?A7
+ !%$(*#*%&(*%$6	7 	5	  $+ (*#*,(3+$("%-64>=>14@14?71()%$))+)64
+>B7
+ !%$)++$*%$"*/6	7 	5	  "%!$ %$*(*$*(*%$ %-*)")*(+*64B71+"%$*(*)64>=C71
+%!"$1$.&*"$*($)(
+ !%$&(4)$"$6	7 	5	  "%!$ "$*($)(%
+ !%$"$*(-"6	7 	5	  %" +*%(0*%$$(%+)%$*(*)64>=B7
+ !%$,(&%-(%-$(6	7 	5	  %" (+)* %1,(&%-(%-$(64>>4)@2-$(%&(*%$)7
+ !%$*(*())$"*""6	7 	5	  $+ *%())"*""$)*%("/%+*64>>?14A7
+ &($*))$"%".&())%$+)$))$#$*67 	 5     
+ "%".&())%$+))($%$*%$67 	5 
+	 :('+(:%(+*%(0*%$6+*%(0*%$*(%+*.2%($7
+67
+	5  %" +*%(0*%$
+#&(%&())%$*(%"1+*%(0*%$-**.2%($64
+>>B14>C7
+
+ "%".&())%$$:('+(:%,($&+*,("6)76
+7 	 5   
+   %" +*%(0*%$
+#&(%&(
+$&+*"*%$
+ "%".&())%$$::%$)*2%,($&+*,("6)76
+
+7 	5
+
+  %" +*%(0*%$
+#&(%&(
+$&+*"*%$
+ "%".&())%$$:('+(:%,(*($)*%$)$(67 	 5      %" +*%(0*%$
+#&(%&())%$*(%"
+	 "%".&())%$$::%$)*2%,(*($)*%$)$(6
+7 	 5  
+    %" +*%(0*%$
+#&(%&())%$*(%"
+	 !%$"%%&%$*%$6$$*"%%&76	7 	5	  "%!$ )"#**%$)
+$$*"%%&)64>?F71%
+	 $,($*!$6221+(($*"$76
+7 	5
+  "%!$ "$*($)($.&*"$*($)(
+	 !%$(*#*.&())%$$($%$*%$67 	 5      $+ (*#*,(3+$("%-64>=>14@14?71()%$))+)64
+>B7
+	 !%$(*#*%&(*%$6	7	5	  $+ (*#*,(3+$("%-64>=>14@14?71()%$))+)64
+>B7
+	 !%$*+($"+)%(%-,""")6	7 	5	  "%!$ %$*(*$*(*%$ %1$!"%-4","""64>=A14A14F7
+		 !%$$&+*())"$*6	
+7 	5	
+  "%!$ )))*(+*+( %(*())**!64F14E7
+	
+ !%$.*($"""6	7 	5	  "%!$ %$*(*$*(*%$ %-*(,(*64>>@14>>7
+	 !%$%(*%(,"$6	7 	5	  "%!$ "$*($)($.&*"$*($)(
+	 !%$-(**%(*((/*%(%*%$6	7 	5	  $+ *%()),("&**!64>?A7
+
+ !%$)++$*%$"*/6	7 	5	  "%!$ %$*(*$*(*%$ %-*)")*(+*64B71+"%$*(*)64>=C71
+%!"$1$.&*"$*($)(
+
+ !%$"$*(-"6	7 	5	  %" +*%(0*%$$(%+)%$*(*)64>=B7
+
+ !%$,(&%-(%-$(6	7 	5	  %" (+)* %1,(&%-(%-$(64>>4)@2-$(%&(*%$)7
+
+ !%$*(*())$"*""6	7 	5	  $+ *%())"*""$)*%("/%+*64>>?14A7
+
+ !%$,(&%-(%-$(6	7 	5	  %" (+)* %1,(&%-(%-$(64>>4)@2-$(%&(*%$)7
+
+
+
+
+
+
+
+	
+
+
+
+
+
+20
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 5 ---
+
+TABLE IV: Smart contract defect classiﬁcation (part 2 of 2).
+#
+""
+#
+#$! # #
+#!!'
+ #$" #%  
+ #&!#
+
+ ')*'#())"#)56
+ 4 
+
+	 7(*3-%'7#%'")'($*#)$#!!56
+ 4 
+
+
+ 7(*3-%'7#%'")'($*#)$#!!56
+ 4     
+
+ +(!)."$'$())+'!(5"%!)+(!).656
+ 4       $! '+. 
+"%'$%'(($#)'$!
+
+ *#)$#(!).$'56
+4  $! *)$'/)$#
+"%'$%'(($#)'$!
+ !$!-%'(($##%'")'($*#)$#!!56
+ 4     
+ ')")-%'(($##%'")'($*#1!!56
+ 4     
+ +'!*(#%'")'$*#)$#!!56
+ 4 
+ ')*'#+!*56
+ 4 
+ (("!.$')*'#+!*#)$#()'*)$'56
+ 4       #* 
+#)'#!$#)'$!!$,
+ ')'5)3$3)3+''$#)'$!')'5D<:<66
+,)#')!#$'")$#56
+
+4  !$ # ((()'*)*' $0)3)$3)+'')) 
+	 #)*'%'")'56
+ 4  $! *)$'/)$#
+"%'$%'(($#)'$!
+
+ 5$#()#'6$ #
+#)'5
+6
+ 4
+  $! *)$'/)$#
+"%'$%'(($#)'$!
+ +(!).5%*!6$'%'+)2#)'#!*#)$#56
+ 4  $! '+. 
+"%'$%'(($#)'$!
+ (!).$$#3%*!+'!()'$*-)'#!*#)$#
+5 6
+
+4  $! '+. 
+"%'$%'(($#)'$!
+ 
+#)'
+"%!"#))$#5
+
+6
+ 4
+
+  #* 
+#)'#!$#)'$!!$, $
+ #()+)+(!)."$'56
+ 4  $! '+. 
+"%'$%'(($#)'$!
+ *#)$#(!).$'56
+ 4  $! '+. 
+"%'$%'(($#)'$!
+ %'")'(#(*#)$#51#$56$'1#$ 
+566!!56
+
+4	  #* ')")	($!!($#
+ *#)$#!!56 4 
+ !!)$)56 4  #* ')")+'2*#'!$,53;:;03=03<6
+	 77$#()'*)%!*(())"#)(5
+6 4
+ 
+
+ 77$#()'*)$#)'#()$#(#'%!*(())"#)(5
+6  4  
+     $! *)$'/)$#
+"%'$%'(($#)'$!
+ 77$#()'*)$##%*)+'!5(6%!*(())"#)(5
+
+6 4
+
+  $! *)$'/)$#
+"%'$%'
+#%*)!)$#
+ 73!(7$#()'*)%!*(())"#)(5
+6 4
+ 
+ 77$#()1%!*(())"#)(%!*(7!(7$'())"#)(5
+6  4  
+   
+ )')$#$#()'*)'$*#())"#)(56 4 
+ ("!!#!$!/%')$)!$')"56 4 
+ %'$))$##()'#)'#.56 4  !$ # $#)')#)')$# #)'#.53;:A03;03;6
+ -%)$#	#!#5	6 4	  #* 
+#)'#!$#)'$!!$, $
+ $#)#*3())"#)(#$3,!3())"#)(56  4       #* 
+#)'#!$#)'$!!$, $
+	 %'$))$##()'3-*)$#$)'#()$#56  4        #* 
+#)'#!$#)'$!!$, %!.)) 
+
+ %'$))$##()(!")#$()!.!$$%56 4  !$ # (!"))$#(
+##)!$$%(53;<C60$
+ *#)$#!!,)("%'")'(56 4 
+ *#)$#!!,)'#)%'")'(56 4 
+ !$')"3$,("(%!56 4 
+ *($'&*'0((')0#'+')56 4  #* 
+#)'#!$#)'$!!$, 
+"%'$%'
+#%*)!)$#0$
+ 56!$')"$'#')#'#$"#*"'56  4      !$ # !$ $#)#)"#%*!)$# #$"#((0#$",)!$ (53;<:03@0
+ @6 '$))$##()'#)'#.56 4  !$ # $#)')#)')$# #)'#.53;:A03;03;6
+ -%)$#	#!#5	6 4	  #* 
+#)'#!$#)'$!!$, $
+ .#"''.!#*%56 4  #* 
+#)'#!$#)'$!!$, $
+	 $#)#*3())"#)(#$3,!3())"#)(56  4       !$ # (!"))$#(
+##)!$$%(53;<C60$
+
+ )')#$+'.#"!!.(/)()'*)*'5
+6 4
+  #* 
+#)'#!$#)'$!!$, $
+ *($!!1+!*56 4  !$ # $#)')#)')$# #)'#.53;:A03;03;6
+ *($%*!!#%*(#-)'#!!!56 4  #* 
+#)'#!$#)'$!!$, $
+ '$))$##()$')$'+!#56 4  #* 
+#)'#!$#)'$!!$, $
+ %'$))$##()'3-*)$#$)'#()$#56  4        #* 
+#)'#!$#)'$!!$, %!.)) 
+ %'$))$##()(!")#$()!.!$$%56 4  #* 
+#)'#!$#)'$!!$, $
+ %!$-)'#!!!5"(%!!!)$-)'#!$#)')6
+56
+4  !$ # $#)')#)')$# #)'#.53;:A03;03;6
+ *($#+'#)#!$$%5
+6 4
+  !$ # (!"))$#($
+ $#)')!$5110%##)$#-)+!*($)!#$
+)$#)')656
+4  #* 
+#)'#!$#)'$!!$, #-%))')'#('0$
+	 !!)$,'$#(*#)$#51#$ 56656  4   	   #* ')")	($!!($#
+
+ $)#!$56 4  $! $#$". $)#((*(
+ $#$"$#*#)*'$))$ #56 4  $! $#$". $ #$"(((*(
+ $#)#*3())"#)(#$3,!3())"#)(56  4       #* 
+#)'#!$#)'$!!$, $
+ *($!!1+!*56 4  !$ # $#)')#)')$# #)'#.53;:A03;03;6
+ $%')$#(#!! *#)$#5$"%!-!! *#)$#6
+56
+4  #* 
+#)'#!$#)'$!!$, $
+ )',*#)$#56 4  !$ # )')'#('#-%))')'#('0$ )'
+ 
+#')#5
+	
+6 4
+	
+  #* 
+#)'#!$#)'$!!$, ((#*#)$#!).
+ !$')"3!'"$)$#(56 4 
+ ))"$)$##$#()#)2+,*#)$#56 4        $! *)$'/)$#$
+	 
+#')###')#''5
+6 4
+  #* 
+#)'#!$#)'$!!$, *!)%!#')#53;<?6
+
+ 
+#')#5
+	
+6 4
+	
+  #* 
+#)'#!$#)'$!!$, *!)%!#')#53;<?6
+ *#)$#,)("(#)*'56 4  !$ # ((()'*)*' #)*'$!!($#(
+
+((#$#)$##-*)#)'#()$#(5(%!"#)$
+)'#()$#(656
+4  !$ # !$ $#)#)"#%*!)$# '$#)3'*###2)'#()$#'$''#53;;>03A03
+;:6
+
+'$# $#)$##-*)#)'#()$#(5(%!"#)$
+)'#()$#(656
+4  !$ # !$ $#)#)"#%*!)$# '$#)3'*###2)'#()$#'$''#53;;>03A03
+;:6
+
+-)'#$*(%##.$+'"##)"()"%)$'*#))'#()$#(
+56
+4  !$ # !$ $#)#)"#%*!)$# "()"%"#%*!)$#53;;@03B03;<6
+
+((#
+	
+-)'#$*(
+	 
+	
+	
+	
+
+	
+	
+-)'#$*(
+A. Classiﬁcation Scheme for Smart Contract Defects
+Our classiﬁcation scheme is presented in Table III and
+Table IV. We identiﬁed a total of 141 defects of which 110
+defects are smart contract speciﬁc (distinguished by S in the
+Generic/Speciﬁc Column) and 31 defects are general software
+issues that may also appear in smart contracts (distinguished
+by G in the Generic/Speciﬁc Column). We identiﬁed the
+defect class and defect nature attributes based on the ODC
+classiﬁcation (respectively named defect type and qualiﬁer in
+[13]), where the former characterizes the general category of
+the problem (i.e., Assignment, Checking, Interface, Algorithm,
+Function, Timing/Serialization) and the latter characterizes the
+21
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 6 ---
+
+nature of the defect (i.e., Missing, Wrong, and Extraneous).
+We then classiﬁed the defects in two groups: i) general defects,
+mostly retrieved from previous work on software faults [16];
+ii) smart contract speciﬁc defects, identiﬁed based on previous
+work on smart contract faults and security [2], [11], [12]. In
+the case of smart contract speciﬁc defects, we also identiﬁed
+the cause of the defect according to [14] (i.e., if it relates to the
+language, to the model/architecture, or to the blockchain), the
+defect type (e.g., if it relates to gas limitations, balance transfer,
+or contract interaction), and the impact/threat the presence of
+a certain defect poses, or the impact/threat of being exploited
+(more details on description of each case can be found in the
+literature, e.g., [2], [12], [14]).
+Figure 1 shows the distribution of the defects based on
+their cause: blockchain, in which defects are caused by the
+blockchain nature of the system (e.g., block content manip-
+ulation); language, in which the defects are caused by the
+insecure use of the language used for implementing contracts
+(e.g., arithmetic related defects); and model, in which defects
+are caused by mistakes in the model or architecture of the
+system (e.g., authorization issues). As shown, most of the
+defects (40%) are associated with the nature of the language.
+Model-related defects are the second most frequent (32%).
+The remaining (28%) belong to defects that are caused by the
+blockchain nature of the system in which the smart contract
+is running. This implies that, when, for instance, a different
+language is used to implement smart contracts, some of the
+40% of the defects that are related to the language nature (in
+this study, the smart contracts are implemented in Solidity),
+may not be valid or may be lacking due to the speciﬁc aspects
+of the language involved.
+Regarding the defect type, as we can see in Figure 2, about
+half of defects belong to the Internal Control Flow (25%)
+and Authorization (23%) which are respectively related to the
+language and model natures. Then, Contract Interaction (with
+10%) and Arithmetic (with 9%) are the next popular defect
+types, related to the blockchain and language natures.
+B. Set 1 - Defective Smart Contracts
+The experiments with Set 1 allowed to understand the de-
+tection capabilities of the tools. Figure 3 shows the distribution
+of the known defects in this set of smart contracts. In total,
+only 57 out of 141 defects of the classiﬁcation scheme (refer
+to Tables III and IV) appeared in the defective smart contracts.
+All 57 defects are smart contract-speciﬁc defects.
+	
+	
+	
+
+
+	
+
+Fig. 1: Distribution of defects based on the defect causes.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ 
+
+
+
+
+
+
+	
+
+
+
+
+
+
+Fig. 2: Distribution of defects based on the defect type.
+Among all, I_WIT - Nonstandard Token
+Interface is the most frequent defect followed by
+I_MVMSV - Missing visibility modifier of
+state variables. Both issues ﬁt the ODC interface
+class and are model-related. Also, both cause improper
+access control in smart contracts. The remaining most
+frequent defects are A_WUDBS - Wrong use of
+deprecated build-in symbols, A_WCN - Wrong
+Constructor name, and CH_MCHAO - Missing
+check on arithmetic operation.
+Overall, the tools were able to jointly detect 74 out of the
+131 known defects, i.e., 56.5% (considering the combined
+results). Figure 4 shows a detailed view of the detection
+capabilities of each tool (in number of detected defects),
+including the number of defects detected by more than one
+tool (intersected areas in Figure 4).
+As we can see in Figure 4, the tools clearly show com-
+plementary detection capabilities. Only 8 defects (out of 74
+detected defects) are detected by all three tools (6% of 131).
+The overlapping regions in Figure 4 account for 28% of the
+known defects (i.e., 8+8+21 = 37), meaning that less than one-
+third of the defects are detected by two or more tools. The
+remaining 37 detected defects (74 - 37 = 37 defects) represent
+defects detected by a single tool, which again highlights the
+tools’ complementary detection abilities and, at the same time,
+points out the space for improvement in the tools’ detection
+mechanisms. Table V presents further results regarding the
+smart contracts from Set 1.
+As we can see in Table V, regarding pure detection capabil-
+ity, Slither shows the best results (44%), followed by Securify2
+(30%), and Mythril (18%). However, this is achieved at the
+expense of a relatively high number of false alerts. In fact,
+the order reverses if we consider the ratio of alerts compared
+to the correct detection results (i.e., number of alerts divided
+by the number of correctly detected defects), as, on average,
+for each detected defect, Mythril produces only 5 alerts,
+TABLE V: Results for Set 1 - defective smart contracts.
+
+	    
+
+	    
+
+	    
+	
+
+		
+	
+	
+		
+	
+22
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 7 ---
+
+
+
+
+
+
+
+
+
+	
+
+	
+	
+
+
+	
+
+	
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+	
+
+
+
+
+	
+
+
+
+
+
+
+
+
+
+
+	
+
+	
+	
+	
+	
+	
+	
+
+	
+	
+		
+	
+
+
+
+
+		
+Fig. 3: Distribution of defects in Set 1 - defective smart contracts.
+whereas Securify2 produces 11, and Slither produces 14 alerts.
+This may be important information for application scenarios
+in which there are constraints on the available resources,
+including human resources, time, and ﬁnancial resources, for
+code review and correction, including the effort associated
+with identifying false positives.
+Figure 5 depicts the capability of the veriﬁcation tools
+per type of fault. In general, 21 of 57 types of defects that
+appeared in the defective smart contracts were not detected
+by any tool (e.g., AL_WRAR), of which 16 are the least
+frequent defects (appears only once). The next observation
+is that the majority of the most frequent defects remained
+undetected by the tools. For instance, in the case of I_WTI -
+Nonstandard Token Interface, Mythril was not able
+to detect any of the 12 faulty cases, and Securify2 detected
+only two of them.
+In the case of I_MVMSV - Missing visibility
+modifier of state variables, Slither and Mythril
+were not able to detect any of the faulty occurrences, and
+Securify2 only detected 1 case. Despite being known and fre-
+quent, this shows that detecting these defects is a challenging
+task. Among the 57 types of defects, only one of them, namely
+F_MWF - Missing Withdraw function, is detected
+by all tools, which again shows the different capabilities of
+the veriﬁcation tools.
+Figure 6 shows the distribution of the detection results in Set
+1 according to the defect class (e.g., Assignment or Checking).
+As shown, the most frequent defects ﬁt in the Assignment
+class followed by Interface, Algorithm and Checking classes.
+Timing and Function defects are the least frequent ones. Figure
+20 21 10
+8
+8
+7
+Slither Securify2
+Mythril
+Fig. 4: Tools detection capabilities regarding known
+vulnerabilities in Set 1.
+6 also shows the capabilities of the tools in the detection
+of these defect classes. Slither is more effective in detecting
+all defect classes, except for Interface defects. In contrast,
+Securify2 is more effective in detecting Interface defects.
+Mythril shows better results than Securify2 when it comes
+to Checking defects.
+C . S e t2-F ixed Smart Contracts
+Set 2 is a set of contracts where the known defects are ﬁxed,
+and it is expected that the tools do not ﬂag the known defects.
+Corrections were performed in 98 contracts (some of the 94
+contracts are corrected in different manners). Figure 7 shows
+an overview of the tools’ performance, with the numbers
+representing correctly detected fault-free contracts (i.e., the
+tools correctly report that a given contract does not possess
+vulnerabilities). Table VI details the individual performance
+of the tools.
+As previously, we can see in both Figure 7 and Table VI
+that the tools have different and complementary capabilities.
+Slither generates a large number of alerts and marked all 98
+smart contracts as faulty contracts. The other two tools agree
+that 17% of the contracts (i.e., 17 out of 98) are free of the
+known defects. In general, Mythril performs better, followed
+by Securify2, and Slither.
+D. Set 3 - Misleading Smart Contracts
+Set 3 contains 30 contracts, each of them having some
+vulnerability pattern that is, however, not exploitable. Figure
+8 shows an overview of the tools’ different performance, with
+the numbers representing correctly detected fault-free contracts
+(i.e., the tools correctly reports that a given contract does not
+possess vulnerabilities).
+Again, we observe in Figure 8 that the tools jointly agree
+that 43% of the contracts (i.e., 13 out of 30) are free of the
+known defects. Table VII details the individual performance of
+TABLE VI: Results for Set2-ﬁ x e dsmart contracts.
+
+	   
+
+	   
+
+	   
+
+
+
+	
+23
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 8 ---
+
+*
+,
+-
+.
+/
++*
++,
+'
+'
+
+'
+
+'
+
+'
+'
+'
+
+'
+'
+
+'
+
+'
+'
+'
+'
+'
+'	
+'
+'
+'
+'
+'
+'
+'
+'
+'
+'
+'
+'
+
+	'	
+	'	
+	'	
+	'	
+	'	
+
+	'	
+	'	
+	'	
+	'	
+	'	
+	'	
+	'	
+	'	
+	'
+'
+'
+
+'
+
+'
+
+'
+
+'
+
+'
+
+'	
+
+'
+
+'
+
+'
+
+'
+
+'
+'
+'
+!$ %"!$#$$&%"&,$$&$"$$&&$"
+Fig. 5: Tools detection capabilities per defect in Set 1 - defective smart contracts.
+
+
+
+
+
+
+
+
+
+  
+	 	 
+	
+ 
+
+	
+
+Fig. 6: Tools detection capabilities per defect class in Set 1.
+the tools, where we see that Mythril performs better, followed
+by Slither and Securify2, which tends to be more easily tricked
+by the misleading contracts.
+E. Global Results (Set 1 + Set 2 + Set 3)
+Table IX shows global results for the three tools. To be fair
+about the effectiveness of the veriﬁcation tools, it is important
+to use an adequate evaluation criteria. Here, we consider four
+distinct scenarios where security assurance has different levels
+of importance, depending on the scenario being evaluated and
+on the availability of resources to deal with security issues. We
+select one appropriate criterion for each scenario as a mean to
+evaluate the tools. The scenarios and associated criteria, follow
+the proposal in [24] and are as follows:
+• Highly-Critical: this scenario represents highly business (or
+safety) critical systems with demanding security require-
+ments (e.g., ﬁnancial services, medical systems). In this
+17 3516
+Securify2 Mythril
+Fig. 7: Correct detection of fault-free contracts in Set 2.
+1 4 531 3
+Slither
+Securify2
+Mythril
+Fig. 8: Correct detection of fault-free contracts in Set 3.
+scenario, the detection and removal of software defects, in
+general, and, more speciﬁcally, security vulnerabilities is of
+high priority (due to the potential high impact of a successful
+security attack may have on the business or safety of the
+involved users). Thus, the veriﬁcation tools should be able
+to detect the highest number of defective smart contracts,
+regardless of the amount of possible false positives. In this
+context, Recall [25] is an adequate criterion to evaluate the
+veriﬁcation tools, as it characterizes the ratio of defective
+contracts that are correctly classiﬁed independently from the
+number of false positives.
+• Critical: this scenario represents systems of critical nature
+(e.g., e-commerce applications) in which a successful attack
+tends to lead to the exposure of sensitive data or ﬁnancial
+losses. In this context, veriﬁcation tools should be able
+to detect the highest number of software defects possible,
+while trying to avoid reporting too many false positives,
+as there may be some limits on the use of resources used
+for correcting and eliminating the defects from the smart
+contracts. In this case, Bookmaker Informedness [25] is
+TABLE VII: Results for Set 3 - misleading smart contracts).
+
+	   
+
+	   
+
+	   
+	
+
+
+
+
+	
+24
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 9 ---
+
+TABLE VIII: Application scenarios and criteria.
+
+ 
+	
+ 
+
+
+
+ 
+	 
+	
+ 
+	
+	
+	
+
+
+ 
+	
+	
+
+	
+
+  
+
+  
+
+	 
+	   
+      
+	
+	  
+	
+  	
+an appropriate criterion, as it associates a high importance
+to true positive rate with moderate penalization for tools
+reporting high numbers of false positives.
+• Low-Critical: this scenario refers to blockchain systems
+that are less critical and less exposed to attacks. In such
+scenarios, the resources for detecting and removing bugs
+are limited. Thus, both detecting and eliminating the highest
+number of defects and spending less resources for analyzing
+false positives have similar priorities. This is adequately
+reﬂected by F-Measure [25], which combines precision and
+recall.
+• Non-Critical: this scenario refers to the case of systems
+that are non-critical (i.e., from a security perspective). Thus,
+there is a greater concern with the number of false positives
+due to resource restrictions, although there is still interest
+in detecting and removing defects. Markedness [25] is an
+adequate criterion in this context, as it rewards low false
+positive rates and, at the same time, takes true positives
+into account.
+Table VIII presents the identiﬁed criteria and respective
+formulas. In the formulas visible in Table VIII, True Positive
+(TP) refers to the number of defective contracts that are
+correctly identiﬁed, True Negative (TN) represents the number
+of non-defective contracts that are correctly identiﬁed, False
+Positive (FP) represents the number of non-defective contracts
+that are wrongly identiﬁed as defective and False Negative
+(FN) represents the number of defective contracts that are
+wrongly identiﬁed as non-defective.
+As we can see in Table IX, we calculated the four criteria
+for four distinct scenarios. The results show that none of
+the veriﬁcation tools analyzed in this study are suitable for
+any of the scenarios due to the low number of true positives
+(defective contracts that are correctly identiﬁed as defective)
+and to the high number of false positives, hence the low
+and negative metrics’ values. However, among the three tools,
+Slither generally shows better results and has a recall over
+50 percent (i.e., 0.61), but with the cost of a very high false-
+positive rate.
+F . Discussion of The Results
+The main ﬁndings of this work are as follows:
+• Smart contracts defects are associated with diverse
+causes, namely language, model and blockchain natures.
+Thus, at the time of writing, there is no unique classiﬁca-
+tion scheme for all types of smart contracts implemented
+in different programming languages and running on dis-
+tinct blockchain systems. Still, the scheme presented in
+this work includes a high number of defects that are
+common in smart contracts and reﬂect the context of
+a very popular programming language used for writing
+smart contracts – Solidity.
+• Most of the defects identiﬁed in the classiﬁcation scheme
+are related to the ODC Interface class of defects. How-
+ever, Assignment defects are more frequent in the faulty
+smart contracts, followed by Interface and Checking
+classes.
+• The effectiveness of the smart contract veriﬁcation tools
+is quite low due to the low number of true positives
+and the high number of false positives generated. In
+practice and from the security perspective, none of the
+tools analyzed in this work is suitable to be used in the
+identiﬁed scenarios.
+• In general, Slither showed better results in terms of recall,
+but at the cost of a very high false-positive rate.
+• In general, the smart contract veriﬁcation tools show
+complementary capabilities. Thus, creating a tool ensem-
+ble that makes effective use of the different capabilities
+involved is a possible path towards higher performance.
+V. T
+HREA TS TO VALIDITY
+In this section, we present threats to the validity of this work
+and discuss mitigation strategies. We begin by mentioning
+that selecting a speciﬁc software defect classiﬁcation scheme
+to ﬁt the smart contract defects may result in providing
+inaccurate views of the tools’ capabilities, if, for instance,
+the deﬁnition of the defect classes are imbalanced, with some
+aggregating a large number of different types of defects. Also,
+the classiﬁcation may not clearly represent certain types of
+defects, leading to the misclassiﬁcation of certain bugs and
+aggravating the view of the tools’ effectiveness. To mitigate
+this issue, we selected a widely used and very popular defect
+classiﬁcation scheme (i.e., ODC) in favor of schemes whose
+application revealed issues in related work [11], [18] or are
+just a partial representation of contract defects, e.g., [12].
+The number of software defects or contracts used may result
+in a inaccurate view of the tools’ effectiveness (e.g., due to
+missing diversity of vulnerabilities). We tried to diminish this
+issue by, based on ODC, selecting different types of defects,
+while trying to keep the dataset size relatively small (as a way
+to decrease the manual effort involved).
+We performed a manual classiﬁcation of the identiﬁed
+defects using ODC. As a manual step, this may introduce
+some errors, as the process was initially carried out by an
+Early Stage Researcher. To attenuate this issue, an Experienced
+Researcher double-checked the classiﬁcation. Divergencies
+were discussed and eliminated.
+The selected tools may not provide a proper vision of smart
+contract veriﬁcation tools as the set is relatively small. Still,
+we selected tools that frequently appear cited in the literature
+and appear to be actively developed. Finally, the results were
+manually analyzed initially by an Early Stage Researcher, still
+this process was accompanied by an Experienced Researcher
+25
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
+
+
+--- PAGE 10 ---
+
+TABLE IX: Global results.
+     	   
+	         
+
+	         
+
+	         
+
+
+
+ 
+ 
+
+which also veriﬁed a subset of the results. Any classiﬁcation
+conﬂicts were discussed and resolved.
+VI. C ONCLUSION
+In this paper, we carry out an empirical study to understand
+the effectiveness of three popular smart contract veriﬁcation
+tools. We begin by deﬁning a framework, structured around
+the Orthogonal Defect Classiﬁcation, in which we ﬁt known
+smart contract defects. We then use three sources of smart
+contracts [11], [14], [15] and deﬁne an heterogeneous set of
+contracts holding different types of software defects and which
+we use against Mythril [6], Securify2 [5], and Slither [4].
+Results show the relatively low detection effectiveness of
+the tools, but especially show their complementarity regarding
+the detection of different types of faults. The tools also
+allowed us to identify new cases of faults in the analyzed
+smart contracts, although this is carried out at the expense of
+manually analyzing alerts, which are also produced in different
+orders of magnitude by the tools. In future work, we intend
+to implement a smart contract fault injector that will allow
+generating realistic faulty contracts, which will be used in a
+more extensive tool evaluation.
+A
+CKNOWLEDGEMENTS
+This work has been supported by national funds through
+the FCT - Foundation for Science and Technology, I.P ., within
+the scope of the project CISUC - UID/CEC/00326/2020 and
+by European Social Fund, through the Regional Operational
+Program Centro 2020; and by the TalkConnect project “V oice
+Architecture over Distributed Network” (reference: POCI-01-
+0247-FEDER-039676), co-ﬁnanced by the European Regional
+Development Fund, through Portugal 2020 (PT2020), and
+by the Competitiveness and Internationalization Operational
+Programme (COMPETE 2020).
+R
+EFERENCES
+[1] E. G. Sirer, “Thoughts on The DAO Hack,” 2016. [Online]. Available:
+https://hackingdistributed.com/2016/06/17/thoughts-on-the-dao-hack/
+[2] A. Manning, “Solidity Security: Comprehensive list of known
+attack vectors and common anti-patterns.” [Online]. Available:
+https://blog.sigmaprime.io/solidity-security.html
+[3] J. D. Arthur and J. B. Dabney, “Applying standard independent veriﬁ-
+cation and validation (IV V) techniques within an Agile framework: Is
+there a compatibility issue?” in 2017 Annual IEEE International Systems
+Conference (SysCon), Apr. 2017, pp. 1–5.
+[4] J. Feist, G. Grieco, and A. Groce, “Slither: A Static Analysis Framework
+for Smart Contracts,” in 2019 IEEE/ACM 2nd International Workshop
+on Emerging Trends in Software Engineering for Blockchain (WETSEB),
+May 2019, pp. 8–15.
+[5] P . Tsankov, A. Dan, D. Drachsler-Cohen, A. Gervais, F. Bünzli, and
+M. V echev, “Securify: Practical Security Analysis of Smart Contracts,”
+in Proceedings of the 2018 ACM SIGSAC Conference on Computer
+and Communications Security, ser. CCS ’18. New Y ork, NY , USA:
+Association for Computing Machinery, Oct. 2018, pp. 67–82.
+[6] Consensys, “Mythril,” May 2021. [Online]. Available: https://github.
+com/ConsenSys/mythril
+[7] A. Ghaleb and K. Pattabiraman, “How effective are smart contract
+analysis tools? evaluating smart contract static analysis tools using bug
+injection,” in Proceedings of the 29th ACM SIGSOFT International
+Symposium on Software Testing and Analysis. New Y ork, NY , USA:
+Association for Computing Machinery, Jul. 2020, pp. 415–427.
+[8] R. M. Parizi, A. Dehghantanha, K.-K. R. Choo, and A. Singh, “Empirical
+vulnerability analysis of automated smart contracts security testing on
+blockchains,” in Proceedings of the 28th Annual International Confer-
+ence on Computer Science and Software Engineering, ser. CASCON
+’18. USA: IBM Corp., Oct. 2018, pp. 103–113.
+[9] S. Akca, A. Rajan, and C. Peng, “SolAnalyser: A Framework for
+Analysing and Testing Smart Contracts,” in 2019 26th Asia-Paciﬁc
+Software Engineering Conference (APSEC), Dec. 2019, pp. 482–489.
+[10] T. Durieux, J. F. Ferreira, R. Abreu, and P . Cruz, “Empirical review
+of automated analysis tools on 47,587 Ethereum smart contracts,”
+in Proceedings of the ACM/IEEE 42nd International Conference on
+Software Engineering, ser. ICSE ’20. New Y ork, NY , USA: Association
+for Computing Machinery, Jun. 2020, pp. 530–541.
+[11] P . Zhang, F. Xiao, and X. Luo, “A Framework and DataSet for Bugs in
+Ethereum Smart Contracts,” in 2020 IEEE International Conference on
+Software Maintenance and Evolution (ICSME), Sep. 2020, pp. 139–150.
+[12] NCCGroup, “Decentralized Application Security Project (DASP)
+Top10,” 2021. [Online]. Available: https://dasp.co/
+[13] IBM. (2013, Sep.) Orthogonal Defect Classiﬁcation v 5.2 for Software
+Design and Code. [Online]. Available: https://researcher.watson.ibm.
+com/researcher/ﬁles/us-pasanth/ODC-5-2.pdf
+[14] SmartContractSecurity, “Smart Contract Weakness Classiﬁcation (SWC)
+and Test Cases,” 2020. [Online]. Available: http://swcregistry.io/
+[15] A. M. Antonopoulos and G. Wood, Mastering Ethereum: Building Smart
+Contracts and DApps. O’Reilly Media, Inc., Nov. 2018.
+[16] J. Duraes and H. Madeira, “Emulation of Software Faults: A Field
+Data Study and a Practical Approach,” IEEE Transactions on Software
+Engineering, vol. 32, no. 11, pp. 849–867, Nov. 2006.
+[17] B. Dias, N. Ivaki, and N. Laranjeiro, “An empirical evaluation of
+the effectiveness of smart contract veriﬁcation tools - supplemental
+material,” Sep. 2021. [Online]. Available: https://doi.org/10.5281/
+zenodo.5512154
+[18] W. Dingman, A. Cohen, N. Ferrara, A. Lynch, P . Jasinski, P . E.
+Black, and L. Deng, “Defects and Vulnerabilities in Smart Contracts, a
+Classiﬁcation using the NIST Bugs Framework,” International Journal
+of Networked and Distributed Computing, vol. 7, no. 3, pp. 121–132,
+Jul. 2019.
+[19] H. Poston, “Mapping the OW ASP Top Ten to Blockchain,” Procedia
+Computer Science, vol. 177, pp. 613–617, Jan. 2020.
+[20] OW ASP , “OW ASP Top Ten,” May 2021. [Online]. Available:
+https://github.com/OW ASP/Top10
+[21] L. Luu, D.-H. Chu, H. Olickel, P . Saxena, and A. Hobor, “Making
+Smart Contracts Smarter,” in Proceedings of the 2016 ACM SIGSAC
+Conference on Computer and Communications Security, ser. CCS ’16.
+New Y ork, NY , USA: Association for Computing Machinery, Oct. 2016,
+pp. 254–269.
+[22] J. Y e, M. Ma, T. Peng, Y . Peng, and Y . Xue, “Towards Automated
+Generation of Bug Benchmark for Smart Contracts,” in 2019 IEEE In-
+ternational Conference on Software Testing, V eriﬁcation and V alidation
+Workshops (ICSTW), Apr. 2019, pp. 184–187.
+[23] A. Hajdu, N. Ivaki, I. Kocsis, A. Klenik, L. Gonczy, N. Laran-
+jeiro, H. Madeira, and A. Pataricza, “Using Fault Injection to Assess
+Blockchain Systems in Presence of Faulty Smart Contracts,” IEEE
+Access, vol. 8, pp. 190 760–190 783, 2020.
+[24] N. Medeiros, N. Ivaki, P . Costa, and M. Vieira, “Vulnerable code
+detection using software metrics and machine learning,” IEEE Access,
+vol. 8, pp. 219 174–219 198, 2020.
+[25] N. Antunes and M. Vieira, “On the metrics for benchmarking vulner-
+ability detection tools,” in 2015 45th Annual IEEE/IFIP international
+conference on dependable systems and networks. IEEE, 2015, pp.
+505–516.
+26
+Authorized licensed use limited to: Universita degli Studi di Salerno. Downloaded on May 14,2026 at 14:31:13 UTC from IEEE Xplore.  Restrictions apply. 
