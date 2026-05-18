@@ -1,7 +1,7 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-17
+updated: 2026-05-18
 status: active
 tags:
   - smart-contract-security
@@ -44,12 +44,13 @@ Metodo ML che combina n-grammi di opcode e feature semantiche dal source code co
 - [[Machine learning for smart contract security]]
 - [[Feature representations for smart contracts]]
 
-## Evidenza estratta automaticamente
+## Evidenza normalizzata
 
 - Pagine PDF: 15.
 - Fonte grezza: `raw/papers/A_New_Smart_Contract_Anomaly_Detection_Method_by_Fusing_Opcode_and_Source_Code_Features_for_Blockchain_Services.pdf`.
-- Abstract rilevato: —Digital assets involved in smart contracts are on the rise. Security vulnerabilities in smart contracts have resulted in signiﬁcant losses for the blockchain community. Existing smart contract vulnerability detection techniques have been typically single-purposed and focused only on the source code or opcode of contracts. This paper presents a new smart contract vulner- ability detection method, which extracts features from different levels of smart contracts to train machine learning models for effective detection of vulnerabilities. Speciﬁcally, we propose to extract 2-gram features from the opcodes of smart contracts and token features from the source code using a pre-trained CodeBERT model, thereby capturing the semantic information of smart contracts at different levels. The 2-gram and token features are separately aggregated and th...
-- Conclusione rilevata: drawn is that the RF model with the input of fused features provides an effective smart contract vulnerability detection tool. It is interesting to note that the fusion of different features does not beneﬁt the classiﬁcation result of the KNN model, while beneﬁting all other models. The reason is that by fus- ing the different features into a vector, the dimension of the feature vector increases substantially. However, the KNN clas- siﬁes the samples based on the distance between the feature vectors. As a result, the increased dimension of the feature vec- tors leads to increased distances among different contracts and increased dispersion of...
+- Abstract: il paper propone un detector che combina feature a livello opcode e source code, usando 2-gram sugli opcode e token embedding da CodeBERT per catturare informazione semantica multilivello.
+- Conclusione: la fusione delle feature migliora soprattutto Random Forest e altri modelli, ma non KNN; l'aumento di dimensionalita' rende le distanze tra vettori meno informative per un classificatore basato su vicinanza.
+
 
 ## Domande aperte
 

@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "wiki/maps/Smart Contract Security Papers.md",
+                "file": "wiki/maps/Catalogo tool smart contract security.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Smart Contract Security Papers"
+              "title": "Catalogo tool smart contract security"
             }
           }
         ]
@@ -186,17 +186,23 @@
   },
   "active": "f0ddffe7dd005a01",
   "lastOpenFiles": [
+    "log.md",
+    "Senza nome.canvas",
+    "wiki/maps/Lint wiki - 2026-05-18.md",
+    "wiki/concepts/Smart contract verification.md",
+    "Benvenuto.md",
+    "wiki/maps/Catalogo tool smart contract security.md",
+    "wiki/sources/Solicitous - Direct Modeling for Smart Contract Verification.md",
+    "wiki/maps/Smart Contract Security Papers.md",
     "wiki/maps/Tassonomia vulnerabilita smart contract.md",
     "wiki/maps/Metriche e baseline nei detector ML per smart contract.md",
     "wiki/maps/Dataset per smart contract vulnerability detection.md",
     "wiki/maps/Matrice comparativa dei paper smart contract security.md",
-    "wiki/maps/Smart Contract Security Papers.md",
     "wiki/sources/Empirical Evaluation of Smart Contract Verification Tools.md",
     "wiki/sources/Fusing Opcode and Source Code Features for Smart Contract Anomaly Detection.md",
     "wiki/sources/Scarcity Defect Detection for Blockchain Digital Assets via Invariant Analysis.md",
     "wiki/sources/SLR - Undiscovered Vulnerabilities and Tools in Smart Contract Technology.md",
     "wiki/sources/Survey - Smart Contract Vulnerabilities, Data Sources, Detection and Repair.md",
-    "wiki/sources/Solicitous - Direct Modeling for Smart Contract Verification.md",
     "wiki/sources/SCVDIE-ENSEMBLE - Information Graph and Ensemble Learning for Vulnerability Detection.md",
     "wiki/concepts/Wiki persistente.md",
     "raw/papers/Security and Communication Networks - 2021 - Xu - A Novel Machine LearningÔÇÉBased Analysis Model for Smart Contract.pdf",
@@ -215,12 +221,6 @@
     "wiki/templates/Concept template.md",
     "wiki/templates/Source summary template.md",
     "wiki/workflows/Lint.md",
-    "wiki/workflows/Query.md",
-    "wiki/workflows/Ingest.md",
-    "wiki/sources/LLM Wiki - File di idee.md",
-    "log.md",
-    "index.md",
-    "Home.md",
-    "Agent.md"
+    "wiki/workflows/Query.md"
   ]
 }

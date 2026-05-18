@@ -4,7 +4,9 @@ Catalogo contenutistico del wiki. L'agente legge questo file all'inizio di ogni 
 
 ## Mappe
 
+- [[Catalogo tool smart contract security]] - Export Excel dei tool/framework citati nel corpus paper smart contract security, con metadati su open source, link, anno, update e linguaggio.
 - [[Tassonomia vulnerabilita smart contract]] - Classi di vulnerabilita ricorrenti nel corpus e relazione con SWC/DASP.
+- [[Lint wiki - 2026-05-18]] - Report della manutenzione lint: eccezioni operative, link, stati pagina e pulizia estrazioni PDF rumorose.
 - [[Metriche e baseline nei detector ML per smart contract]] - Normalizzazione delle metriche e dei baseline usati dai paper.
 - [[Dataset per smart contract vulnerability detection]] - Mappa dei dataset, fonti di label e rischi di replicabilita nel corpus.
 - [[Matrice comparativa dei paper smart contract security]] - Seconda passata comparativa sui 20 paper: contributo, dataset, metriche, baseline, vulnerabilita e limiti.

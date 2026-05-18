@@ -1,7 +1,7 @@
 ---
 type: workflow
 created: 2026-05-15
-updated: 2026-05-15
+updated: 2026-05-18
 status: active
 tags:
   - workflow
@@ -26,6 +26,12 @@ Procedura di controllo salute del wiki.
 - Pagine stantie rispetto a fonti piu' recenti.
 - Lacune che meritano nuove fonti o web search.
 
+## Eccezioni operative
+
+- Ignorare i file Markdown dentro `.obsidian/`: appartengono a plugin o configurazioni locali, non al contenuto del wiki.
+- Non trattare come link rotti i placeholder dei template e dello schema operativo, per esempio `[[Nome pagina]]`, `[[Titolo fonte]]` e `[[YYYY-MM-DD - Titolo fonte]]`.
+- Le fonti grezze in `raw/` restano fuori dalle correzioni lint, salvo richiesta esplicita dell'utente.
+
 ## Output
 
 Un lint dovrebbe produrre:
@@ -36,4 +42,3 @@ Un lint dovrebbe produrre:
 - fonti da cercare;
 - eventuali correzioni applicate;
 - voce in `log.md`.
-

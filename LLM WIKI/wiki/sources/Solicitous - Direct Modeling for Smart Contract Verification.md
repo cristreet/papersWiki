@@ -1,7 +1,7 @@
 ---
 type: source-summary
 created: 2026-05-15
-updated: 2026-05-17
+updated: 2026-05-18
 status: active
 tags:
   - smart-contract-security
@@ -41,12 +41,13 @@ Approccio di verifica formale per Solidity basato su direct modeling e vincoli H
 - [[Smart contract verification]]
 - [[Formal methods for smart contracts]]
 
-## Evidenza estratta automaticamente
+## Evidenza normalizzata
 
 - Pagine PDF: 28.
 - Fonte grezza: `raw/papers/A Solicitous Approach to Smart Contract Verification.pdf`.
-- Abstract rilevato: 15 A Solicitous Approach to Smart Contract Verification RODRIGO OTONI,Università della Svizzera italiana MATTEO MARESCOTTI,Meta LEONARDO ALT,Ethereum Foundation PATRICK EUGSTER,Università della Svizzera italiana and Purdue University ANTTI HYVÄRINENand NATASHA SHARYGINA,Università della Svizzera italiana Smartcontractsaretemptingtargetsofattacks,astheyoftenholdandmanipulatesignificantfinancialassets, are immutable after deployment, and have publicly available source code, with assets estimated in the order of millions of dollars being lost in the past due to vulnerabilities. Formal verification is thus a necessity, but smart contracts challenge the existing highly efficient techniques routinely applied in the symbolic verifica- tion of software, due to specificities not present in general programming languages. A common feature of existin...
-- Conclusione rilevata: In this article we presented a novel approach to the automated verification of smart contracts, called direct modeling, which allows us to bypass intermediary steps commonly found in current verificationapproaches.OurapproachisinstantiatedtotheSoliditylanguageandtargetstheCHC formalism,leadingtoCHCmodelsthat(i)formallycapturethesemanticfeaturesspecificofsmart contracts, (ii) enable efficient fully automated verification of contracts’ properties, and (iii) can directly exploit powerful CHC solvers for the production of both safe inductive invariants and CEXs.WeimplementedourapproachinSolicitous,theCHCmodelcheckingengineoftheSolid- itycompiler’...
+- Abstract: il paper motiva la verifica formale dei contratti Solidity perche' gestiscono asset rilevanti, sono immutabili dopo il deploy e hanno codice pubblico; sostiene che le specificita' di Solidity rendono insufficienti le tecniche simboliche generiche senza un modello semantico dedicato.
+- Conclusione: Solicitous propone direct modeling verso CHC per rappresentare direttamente semantica Solidity, generare invarianti sicuri e controesempi, e sfruttare solver CHC nel motore di model checking.
+
 
 ## Domande aperte
 
@@ -74,4 +75,3 @@ Approccio di verifica formale per Solidity basato su direct modeling e vincoli H
 - Questa scheda ora puo essere confrontata nella [[Matrice comparativa dei paper smart contract security]].
 - I dettagli su dataset e replicabilita confluiscono in [[Dataset per smart contract vulnerability detection]].
 - Metriche e baseline confluiscono in [[Metriche e baseline nei detector ML per smart contract]].
-
